@@ -1,252 +1,278 @@
 package com.vagdiagnostic
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothGatt
-import android.bluetooth.BluetoothGattCallback
-import android.bluetooth.BluetoothGattCharacteristic
-import android.bluetooth.BluetoothGattDescriptor
-import android.bluetooth.BluetoothProfile
-import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanResult
-import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import java.util.UUID
+import android.content.Intent
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.os.*
+import android.view.*
+import android.widget.*
+import java.util.Locale
+import kotlin.math.*
 
-class MainActivity : Activity() {
-    private lateinit var logView: TextView
-    private lateinit var statusView: TextView
-    private val handler = Handler(Looper.getMainLooper())
-    private val devices = linkedMapOf<String, BluetoothDevice>()
-    private var selectedAddress: String? = null
-    private var gatt: BluetoothGatt? = null
-    private var ioCharacteristic: BluetoothGattCharacteristic? = null
-    private var writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-    private val pending = ArrayDeque<String>()
-
-    private fun log(message: String) {
-        runOnUiThread {
-            logView.append("$message\n")
-            (logView.parent as? ScrollView)?.post {
-                (logView.parent as ScrollView).fullScroll(ScrollView.FOCUS_DOWN)
-            }
-        }
+class MainActivity:Activity() {
+    private val green=Color.rgb(99,248,175)
+    private val ink=Color.rgb(9,15,17)
+    private val muted=Color.rgb(162,181,183)
+    private val panel=Color.rgb(23,33,36)
+    private val timer=Handler(Looper.getMainLooper())
+    private val data=Sensor.entries.associateWith { mutableListOf<Double>() }
+    private val values=mutableMapOf<Sensor,TextView>()
+    private val tiles=mutableMapOf<Sensor,LinearLayout>()
+    private val rows=ArrayDeque<String>()
+    private lateinit var status:TextView
+    private lateinit var plot:View
+    private lateinit var caption:TextView
+    private lateinit var faults:TextView
+    private lateinit var demoButton:TextView
+    private lateinit var link:Link
+    private var focusSensor=Sensor.MAF
+    private var demo=false
+    private var csv=""
+    private var tick=0
+    private fun dp(i:Int)=(resources.displayMetrics.density*i).roundToInt()
+    private fun shape(color:Int, selected:Boolean=false)=GradientDrawable().apply {
+        cornerRadius=dp(16).toFloat()
+        setColor(color)
+        if(selected) setStroke(dp(1),green)
+    }
+    private fun box(horizontal:Boolean=false)=LinearLayout(this).apply {
+        orientation=if(horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+    }
+    private fun LinearLayout.put(v:View,weight:Float=0f,height:Int=-2) {
+        addView(v,LinearLayout.LayoutParams(if(weight>0) 0 else -1,height,weight).apply {
+            setMargins(dp(4),dp(4),dp(4),dp(4))
+        })
+    }
+    private fun label(s:String,size:Int=14,color:Int=muted,bold:Boolean=false)=TextView(this).apply {
+        text=s
+        textSize=size.toFloat()
+        setTextColor(color)
+        if(bold) typeface=Typeface.DEFAULT_BOLD
+    }
+    private fun action(s:String,primary:Boolean=false,fn:()->Unit)=label(s,14,if(primary) ink else green,true).apply {
+        gravity=Gravity.CENTER
+        background=shape(if(primary) green else panel)
+        minHeight=dp(48)
+        setPadding(dp(6),dp(8),dp(6),dp(8))
+        isFocusable=true
+        setOnClickListener { fn() }
     }
 
-    private fun status(message: String) { runOnUiThread { statusView.text = message } }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(20, 24, 20, 16)
+        val root=box()
+        root.setPadding(dp(12),dp(18),dp(12),dp(24))
+        val scroll=ScrollView(this).apply {
+            setBackgroundColor(ink)
+            fitsSystemWindows=true
+            addView(root)
         }
-        val title = TextView(this).apply { text = "VAG Diagnostic"; textSize = 26f }
-        statusView = TextView(this).apply {
-            text = "Адаптер не подключён"
-            textSize = 15f
-            setPadding(0, 12, 0, 12)
-        }
-        fun button(label: String, action: () -> Unit) =
-            Button(this).apply { text = label; setOnClickListener { action() } }
-
-        root.addView(title)
-        root.addView(statusView)
-        root.addView(button("Найти BLE-адаптер", ::requestAndScan))
-        root.addView(button("Подключить выбранный", ::connectSelected))
-        root.addView(button("Инициализация ELM327", ::initializeElm))
-        root.addView(button("Обороты двигателя (010C)") { sendElm("010C") })
-        root.addView(button("Температура ОЖ (0105)") { sendElm("0105") })
-        root.addView(button("Ошибки OBD-II (03)") { sendElm("03") })
-        logView = TextView(this).apply {
-            textSize = 13f
-            typeface = android.graphics.Typeface.MONOSPACE
-            setPadding(0, 12, 0, 12)
-        }
-        val scroll = ScrollView(this).apply { addView(logView) }
-        root.addView(scroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
-        setContentView(root)
-        ensurePermissions()
-    }
-
-    private fun requiredPermissions(): Array<String> =
-        if (Build.VERSION.SDK_INT >= 31) arrayOf(
-            Manifest.permission.BLUETOOTH_SCAN,
-            Manifest.permission.BLUETOOTH_CONNECT
-        ) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-
-    private fun ensurePermissions() {
-        val missing = requiredPermissions().filter {
-            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 100)
-    }
-
-    private fun requestAndScan() {
-        if (requiredPermissions().any {
-            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }) {
-            ensurePermissions()
-            return
-        }
-        startScan()
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun startScan() {
-        val adapter = BluetoothAdapter.getDefaultAdapter()
-        if (adapter == null || !adapter.isEnabled) {
-            log("Bluetooth недоступен или выключен")
-            return
-        }
-        devices.clear()
-        selectedAddress = null
-        status("Поиск BLE-устройств…")
-        log("Сканирование BLE в течение 12 секунд")
-        val scanner = adapter.bluetoothLeScanner ?: return
-        scanner.startScan(scanCallback)
-        handler.postDelayed({
-            try { scanner.stopScan(scanCallback) } catch (_: Exception) {}
-            status("Поиск завершён. Найдено устройств: ${devices.size}")
-        }, 12000)
-    }
-
-    private val scanCallback = object : ScanCallback() {
-        @SuppressLint("MissingPermission")
-        override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val device = result.device
-            val address = device.address ?: return
-            devices[address] = device
-            if (selectedAddress == null) selectedAddress = address
-            val name = try { device.name ?: result.scanRecord?.deviceName ?: "Без имени" }
-                catch (_: SecurityException) { "BLE device" }
-            runOnUiThread {
-                statusView.text = "Найдено: $name ($address). Для подключения выбрано первое устройство."
-            }
-        }
-        override fun onScanFailed(errorCode: Int) { log("Ошибка BLE scan: $errorCode") }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun connectSelected() {
-        val address = selectedAddress
-        val device = address?.let { devices[it] }
-        if (device == null) {
-            log("Сначала выполните поиск BLE-адаптера")
-            return
-        }
-        status("Подключение к $address…")
-        gatt?.close()
-        gatt = device.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
-    }
-
-    private val gattCallback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(g: BluetoothGatt, statusCode: Int, newState: Int) {
-            if (newState == BluetoothProfile.STATE_CONNECTED) {
-                status("BLE подключён; поиск сервисов…")
-                g.discoverServices()
-            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                status("Отключено")
-                ioCharacteristic = null
-            }
-        }
-
-        override fun onServicesDiscovered(g: BluetoothGatt, statusCode: Int) {
-            var candidate: BluetoothGattCharacteristic? = null
-            for (service in g.services) {
-                for (ch in service.characteristics) {
-                    val p = ch.properties
-                    val canWrite = p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0 ||
-                        p and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0
-                    val canReceive = p and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0 ||
-                        p and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0 ||
-                        p and BluetoothGattCharacteristic.PROPERTY_READ != 0
-                    if (canWrite && canReceive) candidate = ch
+        setContentView(scroll)
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC     0.2",13,green,true))
+        root.put(label("Superb II FL",30,Color.WHITE,true))
+        root.put(label("1.8 TSI   ·   CDAB   /   DSG",14))
+        status=label("Нет связи",15,Color.WHITE)
+        root.put(status)
+        demoButton=action("Демо"){ if(demo) reset() else startDemo() }
+        root.put(box(true).apply {
+            put(action("Найти ScanX",true){ connect() },1.6f)
+            put(demoButton,1f)
+            put(action("Стоп"){reset()},1f)
+        })
+        caption=label("",15,green,true)
+        plot=object:View(this){
+            private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+            override fun onDraw(canvas:Canvas){
+                val a=data.getValue(focusSensor)
+                val w=width.toFloat()
+                val h=height.toFloat()
+                p.shader=null
+                p.color=Color.rgb(45,61,63)
+                p.strokeWidth=1f
+                for(i in 1..4) canvas.drawLine(0f,h*i/5,w,h*i/5,p)
+                if(a.size<2) return
+                val low=a.min()
+                val span=max(a.max()-low,0.001)
+                val line=Path()
+                a.forEachIndexed { i,n ->
+                    val x=w*i/a.lastIndex
+                    val y=if(a.max()==low) h/2 else h*(0.85f-0.7f*((n-low)/span).toFloat())
+                    if(i==0) line.moveTo(x,y) else line.lineTo(x,y)
                 }
+                p.style=Paint.Style.STROKE
+                p.color=green
+                p.strokeWidth=dp(2).toFloat()
+                canvas.drawPath(line,p)
+                line.lineTo(w,h)
+                line.lineTo(0f,h)
+                line.close()
+                p.style=Paint.Style.FILL
+                p.shader=LinearGradient(0f,0f,0f,h,0x7763f8af,0x0063f8af,Shader.TileMode.CLAMP)
+                canvas.drawPath(line,p)
             }
-            if (candidate == null) {
-                log("UART-характеристика автоматически не найдена. Нужен профиль BLE ScanX.")
-                status("BLE подключён, ELM UART не найден")
-                return
+        }
+        root.put(box().apply {
+            background=shape(panel)
+            setPadding(dp(10),dp(8),dp(10),dp(8))
+            put(caption)
+            put(plot,height=dp(92))
+        })
+        root.put(label("Нажми на показатель для графика",13))
+        for(pair in Sensor.entries.chunked(2)){
+            val row=box(true)
+            for(s in pair){
+                val card=box()
+                tiles[s]=card
+                card.setPadding(dp(8),dp(7),dp(8),dp(7))
+                card.put(label(s.title,14))
+                val v=label("—",26,Color.WHITE,true)
+                values[s]=v
+                card.put(v)
+                card.put(label(s.unit,12))
+                card.isFocusable=true
+                card.setOnClickListener { focusSensor=s; refresh() }
+                row.put(card,1f)
             }
-            ioCharacteristic = candidate
-            writeType = if (candidate.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0)
-                BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-            else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-
-            if (candidate.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
-                g.setCharacteristicNotification(candidate, true)
-                val cccd = candidate.getDescriptor(
-                    UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
-                )
-                if (cccd != null) {
-                    cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                    g.writeDescriptor(cccd)
+            root.put(row)
+        }
+        faults=label("Коды OBD-II не запрашивались")
+        root.put(box(true).apply {
+            put(action("Читать ошибки"){
+                when {
+                    demo -> faults.text="ДЕМО · P0171 · Бедная смесь, ряд 1"
+                    link.ready -> { faults.text="Чтение…"; link.requestCodes() }
+                    else -> faults.text="Подключите адаптер"
                 }
+            },1f)
+            put(action("Сохранить CSV"){ export() },1f)
+        })
+        root.put(faults)
+        root.put(label("Анализ холостого хода",18,Color.WHITE,true))
+        root.put(label("На прогретом моторе сравни расход воздуха с оборотами и коррекциями STFT и LTFT. Одного значения ДМРВ для вывода о неисправности недостаточно."))
+        root.put(label("График показывает до 60 последних измерений. CSV хранит до 10 000 записей текущего сеанса. Перед новым поиском сохрани данные.",12))
+        link=Link(this,{ msg ->
+            status.text=msg
+            if(!link.ready) {
+                values.values.forEach { it.text="—" }
+                if(faults.text=="Чтение…") faults.text="Чтение прервано"
             }
-            status("BLE подключён; UART-кандидат найден")
-            log("GATT characteristic: ${candidate.uuid}")
-        }
+        },::record,::showCodes)
+        refresh()
+    }
 
-        override fun onCharacteristicChanged(
-            g: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic
-        ) {
-            log("RX: " + characteristic.value?.toString(Charsets.UTF_8)?.trim())
-        }
-
-        override fun onCharacteristicWrite(
-            g: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic,
-            statusCode: Int
-        ) {
-            if (statusCode != BluetoothGatt.GATT_SUCCESS) log("Ошибка записи GATT: $statusCode")
+    private fun showCodes(raw:String){
+        val descriptions=mapOf("P0171" to "Бедная смесь, ряд 1","P0172" to "Богатая смесь, ряд 1",
+            "P0101" to "Диапазон сигнала ДМРВ","P0300" to "Множественные пропуски зажигания",
+            "P0299" to "Недостаточный наддув")
+        val list=codes(raw)
+        faults.text=when {
+            list==null -> "Ответ не распознан\n"+raw.take(300)
+            list.isEmpty() -> "Сохранённых кодов OBD-II в ответе нет"
+            else -> list.joinToString("\n") { code ->
+                val desc=descriptions[code] ?: if(code.matches(Regex("P030[1-4]")))
+                    "Пропуски зажигания, цилиндр "+code.last() else "Код OBD-II"
+                "$code · $desc"
+            }
         }
     }
 
-    private fun initializeElm() {
-        pending.clear()
-        pending.addAll(listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "0100"))
-        sendNext()
+    private fun format(s:Sensor,n:Double)=String.format(Locale.US,when(s){
+        Sensor.MAF -> "%.2f"
+        Sensor.STFT,Sensor.LTFT -> "%+.1f"
+        else -> "%.0f"
+    },n).replace('.',',')
+
+    private fun refresh(){
+        val s=focusSensor
+        val a=data.getValue(s)
+        val range=if(a.isEmpty()) "Нет данных" else format(s,a.min())+" … "+format(s,a.max())+" "+s.unit
+        caption.text=(if(demo) "ДЕМО  /  " else "")+s.name+"   ·   "+range
+        tiles.forEach { (k,v)->v.background=shape(if(k==s) Color.rgb(18,49,41) else panel,k==s) }
+        plot.invalidate()
     }
 
-    private fun sendElm(command: String) {
-        if (ioCharacteristic == null) {
-            log("Нет соединения с ELM. Подключите адаптер.")
+    private fun record(s:Sensor,n:Double?){
+        values.getValue(s).text=if(n==null) "—" else format(s,n)
+        if(n==null) return
+        val a=data.getValue(s)
+        a.add(n)
+        if(a.size>60) a.removeAt(0)
+        if(s==focusSensor) refresh()
+        val mode=if(demo) "DEMO" else "OBD"
+        rows.addLast(System.currentTimeMillis().toString()+",$mode,"+s.name+",$n,"+s.unit)
+        if(rows.size>10000) rows.removeFirst()
+    }
+
+    private fun reset(clear:Boolean=false){
+        timer.removeCallbacksAndMessages(null)
+        link.close("Нет связи")
+        demoButton.text="Демо"
+        if(clear || demo){
+            rows.clear()
+            data.values.forEach { it.clear() }
+            faults.text="Коды OBD-II не запрашивались"
+        }
+        demo=false
+        refresh()
+    }
+
+    private fun startDemo(){
+        reset(true)
+        demo=true
+        status.text="ДЕМО  ·  Синтетические данные"
+        demoButton.text="Выйти"
+        timer.post(object:Runnable{
+            override fun run(){
+                val t=tick++/4.0
+                val a=listOf(1.82+0.12*sin(t)+0.04*cos(3*t),720+14*sin(t),3*sin(2*t),4.7,35+cos(t),92.0)
+                Sensor.entries.forEach { record(it,a[it.ordinal]) }
+                timer.postDelayed(this,500)
+            }
+        })
+    }
+
+    private fun connect(){
+        val permissions=if(Build.VERSION.SDK_INT>=31)
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+            else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        if(permissions.any {checkSelfPermission(it)!=0}) {
+            requestPermissions(permissions,42)
             return
         }
-        pending.clear()
-        pending.add(command)
-        sendNext()
+        reset(true)
+        link.search()
     }
-
-    @SuppressLint("MissingPermission")
-    private fun sendNext() {
-        if (pending.isEmpty()) return
-        val command = pending.removeFirst()
-        val characteristic = ioCharacteristic ?: return
-        characteristic.writeType = writeType
-        characteristic.value = (command + "\r").toByteArray(Charsets.US_ASCII)
-        val accepted = gatt?.writeCharacteristic(characteristic) ?: false
-        if (accepted) log("TX: $command") else log("Не удалось отправить: $command")
-        handler.postDelayed({ sendNext() }, 700)
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==42 && results.isNotEmpty() && results.all {it==0}) connect()
+        else toast("Нет разрешения для поиска BLE")
     }
-
-    override fun onDestroy() {
+    private fun toast(msg:String)=Toast.makeText(this,msg,Toast.LENGTH_SHORT).show()
+    private fun export(){
+        if(rows.isEmpty()) return toast("Пока нет измерений")
+        csv="timestamp_ms,source,sensor,value,unit\n"+rows.joinToString("\n")
+        val prefix=if(demo) "DEMO" else "OBD"
+        startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type="text/csv"
+            putExtra(Intent.EXTRA_TITLE,prefix+"-CDAB-"+System.currentTimeMillis()+".csv")
+        },12)
+    }
+    override fun onActivityResult(request:Int,result:Int,intent:Intent?){
+        super.onActivityResult(request,result,intent)
+        if(request!=12 || result!=RESULT_OK || csv.isEmpty()) return
+        val uri=intent?.data ?: return
+        val snapshot=csv
+        Thread {
+            val ok=runCatching { checkNotNull(contentResolver.openOutputStream(uri)).bufferedWriter().use {it.write(snapshot)} }.isSuccess
+            runOnUiThread { toast(if(ok) "CSV сохранён" else "Ошибка записи CSV") }
+        }.start()
+    }
+    override fun onDestroy(){
+        timer.removeCallbacksAndMessages(null)
+        link.close("Нет связи")
         super.onDestroy()
-        try { gatt?.disconnect(); gatt?.close() } catch (_: Exception) {}
     }
 }
