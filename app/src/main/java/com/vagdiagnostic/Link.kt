@@ -10,7 +10,7 @@ import java.util.UUID
 
 @SuppressLint("MissingPermission")
 class Link(private val host:Activity, val state:(String)->Unit,
-           val sample:(Sensor,Double?)->Unit, val trouble:(String)->Unit) {
+           val foundPids:(List<Int>)->Unit, val sample:(Int,Reading)->Unit, val trouble:(String)->Unit) {
     private val h=Handler(Looper.getMainLooper())
     private var scan:ScanCallback?=null
     private var scanner:BluetoothLeScanner?=null
@@ -21,6 +21,9 @@ class Link(private val host:Activity, val state:(String)->Unit,
     private val buffer=StringBuilder()
     private var active=""
     private var index=0
+    private val ids=sortedSetOf<Int>()
+    var priority=listOf<Int>()
+    private var partial=false
     var ready=false
         private set
     private var wantCodes=false
@@ -39,6 +42,8 @@ class Link(private val host:Activity, val state:(String)->Unit,
         queue.clear()
         active=""
         index=0
+        ids.clear()
+        partial=false
         state(reason)
     }
 
@@ -134,7 +139,11 @@ class Link(private val host:Activity, val state:(String)->Unit,
         active=when {
             queue.isNotEmpty()->queue.removeFirst()
             wantCodes->{ wantCodes=false; "03" }
-            else->Sensor.entries[index++ % Sensor.entries.size].cmd
+            else->{
+                val fast=priority.filter { it in ids }
+                val sequence=fast.ifEmpty { ids.toList() }
+                Catalog[sequence[index++ % sequence.size]].cmd
+            }
         }
         buffer.clear()
         h.removeCallbacks(timeout)
@@ -151,17 +160,27 @@ class Link(private val host:Activity, val state:(String)->Unit,
         h.removeCallbacks(timeout)
         val raw=buffer.toString().substringBefore('>')
         when(active){
-            "0100"->{
-                if(!Regex("4100[0-9A-F]{8}").containsMatchIn(raw.uppercase().replace(" ","")))
-                    return close("Нет связи с ЭБУ. Проверьте зажигание")
-                ready=true
-                state("●  ЭБУ подключён · OBD-II")
-            }
             "03"->trouble(raw)
             "ATZ"->Unit
             else->if(active.startsWith("AT")){
                 if("OK" !in raw.uppercase()) return close("ELM не принял $active")
-            } else Sensor.entries.firstOrNull { it.cmd==active }?.let { sample(it,it.decode(raw)) }
+            } else {
+                val id=active.takeLast(2).toInt(16)
+                if(id%32==0){
+                    val page=supported(id,raw)
+                    if(page==null) partial=true
+                    ids.addAll(page.orEmpty().filter { it<256 && it%32!=0 })
+                    if(id<224 && id+32 in page.orEmpty()) {
+                        state("Поиск параметров · "+ids.size)
+                        queue.addLast("01"+(id+32).hex())
+                    } else {
+                        if(ids.isEmpty()) return close("Нет параметров OBD-II. Проверьте зажигание")
+                        ready=true
+                        foundPids(ids.toList())
+                        state("●  ЭБУ · "+ids.size+" PID"+if(partial) " · поиск неполный" else "")
+                    }
+                } else sample(id,Catalog[id].read(raw))
+            }
         }
         active=""
         h.postDelayed({next()},100)
