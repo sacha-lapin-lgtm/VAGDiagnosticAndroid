@@ -10,7 +10,7 @@ import java.util.UUID
 
 @SuppressLint("MissingPermission")
 class Link(private val host:Activity, val state:(String)->Unit,
-           val foundPids:(List<Int>)->Unit, val sample:(Int,Reading)->Unit, val trouble:(String)->Unit) {
+           val foundPids:(List<Int>)->Unit, val sample:(Int,Reading)->Unit, val trouble:(Diagnostic)->Unit) {
     private val h=Handler(Looper.getMainLooper())
     private var scan:ScanCallback?=null
     private var scanner:BluetoothLeScanner?=null
@@ -26,7 +26,13 @@ class Link(private val host:Activity, val state:(String)->Unit,
     private var partial=false
     var ready=false
         private set
-    private var wantCodes=false
+    private var job:Diagnostic?=null
+    private var running=false
+    private var command=""
+    private var started=0L
+    fun abortClear(){
+        if(job?.task==Task.CLEAR && !job!!.sentClear) close("Операция прервана. Проверьте коды.")
+    }
     private val timeout=Runnable { close("Нет ответа. Проверьте зажигание и ScanX") }
 
     fun close(reason:String) {
@@ -38,7 +44,9 @@ class Link(private val host:Activity, val state:(String)->Unit,
         tx=null
         rx=null
         ready=false
-        wantCodes=false
+        job=null
+        running=false
+        command=""
         queue.clear()
         active=""
         index=0
@@ -132,13 +140,24 @@ class Link(private val host:Activity, val state:(String)->Unit,
         close("Профиль BLE не поддерживается")
     }
 
-    fun requestCodes(){ if(ready) wantCodes=true }
+    fun request(task:Task):Boolean{
+        if(!ready || job!=null) return false
+        job=Diagnostic(task)
+        started=SystemClock.elapsedRealtime()
+        command=job!!.next()!!
+        return true
+    }
 
     private fun next(){
         val out=tx ?: return
         active=when {
             queue.isNotEmpty()->queue.removeFirst()
-            wantCodes->{ wantCodes=false; "03" }
+            job!=null->{
+                if(command=="04" && (SystemClock.elapsedRealtime()-started>5000 || !host.hasWindowFocus()))
+                    return close("Сброс отменён · повторите проверку")
+                running=true
+                command
+            }
             else->{
                 val fast=priority.filter { it in ids }
                 val sequence=fast.ifEmpty { ids.toList() }
@@ -159,8 +178,18 @@ class Link(private val host:Activity, val state:(String)->Unit,
         if('>' !in buffer) return
         h.removeCallbacks(timeout)
         val raw=buffer.toString().substringBefore('>')
-        when(active){
-            "03"->trouble(raw)
+        val delay=if(active=="04") 1500L else 100L
+        if(running){
+            val current=checkNotNull(job)
+            current.accept(active,raw)
+            running=false
+            command=current.next().orEmpty()
+            if(command.isEmpty()){
+                job=null
+                trouble(current)
+                if(current.restoreFailed) return close("Переподключите ScanX · адрес не восстановлен")
+            }
+        } else when(active){
             "ATZ"->Unit
             else->if(active.startsWith("AT")){
                 if("OK" !in raw.uppercase()) return close("ELM не принял $active")
@@ -183,6 +212,6 @@ class Link(private val host:Activity, val state:(String)->Unit,
             }
         }
         active=""
-        h.postDelayed({next()},100)
+        h.postDelayed({next()},delay)
     }
 }

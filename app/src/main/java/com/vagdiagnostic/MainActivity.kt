@@ -70,7 +70,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.3",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.4",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -86,9 +86,10 @@ class MainActivity:Activity() {
                 readings.clear()
                 values.values.forEach { it.text="—" }
                 graphs.forEach { it.invalidate() }
-                if(faults.text=="Чтение…") faults.text="Чтение прервано"
+                if(busy) faults.text="Связь прервана. Проверьте коды повторно."
+                busy=false
             }
-        },::discover,::record,::showCodes)
+        },::discover,::record,::showReport)
         render(0)
     }
 
@@ -119,13 +120,15 @@ class MainActivity:Activity() {
                 body.put(panelBox().apply{
                     put(label("Škoda Superb II FL",26,Color.WHITE,true))
                     put(label("1.8 TSI   /   CDAB     •     DSG",13,green))
-                    put(instrument(true),height=dp(90))
+                    put(label("ДВИГАТЕЛЬ     /     4 ЦИЛИНДРА",12))
+                    put(instrument(true),height=dp(52))
                 })
                 body.put(box(true).apply {
                     put(action("Найти ScanX",true){connect()},1.6f)
                     put(action(if(demo) "Выйти" else "Демо"){if(demo) reset() else startDemo()},1f)
                     put(action("Стоп"){reset()},1f)
                 })
+                body.put(action("ДМРВ   →   Мощность, л.с."){converter()})
                 val tiles=if(ids.isEmpty()) home else (home.filter { it in ids }+ids.filter { Catalog[it].numeric }).distinct().take(6)
                 tiles.chunked(2).forEach { pair->
                     body.put(box(true).apply { pair.forEach { put(card(it,false),1f) } })
@@ -135,6 +138,7 @@ class MainActivity:Activity() {
                 body.put(label("Перед новым подключением или демо сохраните журнал. Новый сеанс очищает данные.",12))
             }
             1->{
+                body.put(action("Пропуски по цилиндрам"){render(3); diagnose(Task.MISFIRE)})
                 if(12 in ids) body.put(instrument(false),height=dp(164))
                 body.put(label("Параметры  /  "+ids.size,21,Color.WHITE,true))
                 if(ids.isEmpty()) body.put(label("Подключите ScanX или включите демо на главной."))
@@ -178,9 +182,22 @@ class MainActivity:Activity() {
             3->{
                 body.put(label("Ошибки OBD-II",24,Color.WHITE,true))
                 body.put(action("Читать ошибки",true){requestFaults()})
+                body.put(action("Пропуски · цилиндры 1–4"){diagnose(Task.MISFIRE)})
+                body.put(box(true).apply{
+                    put(action("Стоп-кадр"){diagnose(Task.FREEZE)},1f)
+                    put(action("Данные ЭБУ"){diagnose(Task.INFO)},1f)
+                })
+                body.put(action("01 · Идентификация и кодировка VAG"){diagnose(Task.VAG)})
+                body.put(action("Редактор кодировки · локально"){editor()})
+                body.put(action("Все доступные тесты · Mode 06"){diagnose(Task.TESTS)})
+                body.put(action("Сбросить ошибки"){confirmClear()}.apply {setTextColor(0xffff9487.toInt())})
                 (faults.parent as? ViewGroup)?.removeView(faults)
                 body.put(faults)
-                body.put(label("Сохранённые коды двигателя · режим 03. Чтение не стирает ошибки."))
+                body.put(label("Пропуски · результаты самопроверки ЭБУ за цикл. HEX · значение / минимум / максимум без пересчёта.",12))
+                body.put(action("Ответы ЭБУ"){
+                    android.app.AlertDialog.Builder(this).setTitle("Последний запрос")
+                        .setMessage(lastLog.ifEmpty { "Нет данных" }).setPositiveButton("Закрыть",null).show()
+                })
             }
         }
         body.put(action("Сохранить CSV"){export()})
@@ -227,29 +244,18 @@ class MainActivity:Activity() {
                 val w=width.toFloat()
                 val h=height.toFloat()
                 if(car){
-                    c.scale(w/340f,h/100f)
-                    val shell=Path().apply{
-                        moveTo(10f,70f);lineTo(14f,49f);lineTo(42f,44f)
-                        cubicTo(106f,1f,151f,1f,226f,41f)
-                        quadTo(328f,46f,328f,61f);lineTo(331f,76f)
-                        lineTo(14f,76f);close()
+                    val rpm=readings[12]?.value
+                    p.textSize=dp(19).toFloat()
+                    p.color=Color.WHITE
+                    c.drawText((rpm?.roundToInt()?.toString() ?: "—")+" об/мин",0f,h*.45f,p)
+                    p.textSize=dp(13).toFloat()
+                    p.textAlign=Paint.Align.RIGHT
+                    p.color=muted
+                    c.drawText("0 – 8 000",w,h*.45f,p)
+                    for(i in 0..39){
+                        p.color=if(i*200<(rpm ?: 0.0)) green else Color.rgb(51,71,74)
+                        c.drawRoundRect(w*i/40f,h*.7f,w*(i+.73f)/40f,h*.95f,2f,2f,p)
                     }
-                    p.shader=LinearGradient(0f,20f,0f,78f,0xffedf5f5.toInt(),0xff52656b.toInt(),Shader.TileMode.CLAMP)
-                    c.drawPath(shell,p)
-                    p.shader=null
-                    p.color=ink
-                    c.drawPath(Path().apply{
-                        moveTo(63f,42f);quadTo(123f,-7f,212f,42f);close()
-                    },p)
-                    p.color=Color.LTGRAY;p.strokeWidth=5f
-                    c.drawLine(129f,18f,135f,44f,p)
-                    for(x in listOf(70f,269f)){
-                        p.color=ink;c.drawCircle(x,73f,23f,p)
-                        p.color=Color.LTGRAY;c.drawCircle(x,73f,15f,p)
-                        p.color=panel;c.drawCircle(x,73f,10f,p)
-                    }
-                    p.color=green;c.drawLine(300f,55f,323f,59f,p)
-                    p.color=0xffff6057.toInt();c.drawLine(15f,53f,36f,53f,p)
                 } else {
                     val radius=min(h*.84f,w*.43f)
                     val rpm=readings[12]?.value
@@ -269,7 +275,7 @@ class MainActivity:Activity() {
                 }
             }
         }
-        if(!car) graphs.add(v)
+        graphs.add(v)
         return v
     }
 
@@ -297,31 +303,189 @@ class MainActivity:Activity() {
         }
     }
 
-    private fun requestFaults(){
-        when {
-            demo->faults.text="ДЕМО · P0171 · Бедная смесь, ряд 1"
-            link.ready->{ faults.text="Чтение…"; link.requestCodes() }
-            else->faults.text="Подключите адаптер"
+    private var original=""
+    private var identityText=""
+    private fun editor(){
+        if(original.isEmpty()) return toast("Сначала прочитайте кодировку двигателя")
+        val key=if(demo) "demo" else "engine"
+        val prefs=getSharedPreferences("coding",MODE_PRIVATE)
+        val saved=if(prefs.getString(key+"Source","")==identityText) prefs.getString(key,"") ?: "" else ""
+        val bytes=original.chunked(2).map { it.toInt(16) }.toMutableList()
+        val form=panelBox()
+        val preview=label("",15,green,true)
+        val bits=box()
+        var pos=0
+        fun hex()=bytes.joinToString(""){ it.hex() }
+        fun refresh(){
+            val diff=bytes.indices.filter { original.substring(it*2,it*2+2)!=bytes[it].hex() }
+            preview.text="Исходная\n"+original+"\nЧерновик\n"+hex()+"\n"+
+                diff.joinToString("\n"){ i->"Байт "+i+" · "+original.substring(i*2,i*2+2)+" → "+bytes[i].hex() }.ifEmpty{"Без изменений"}
+        }
+        fun drawBits(){
+            bits.removeAllViews()
+            bits.put(label("Байт "+pos+" / "+bytes.lastIndex,17,Color.WHITE,true))
+            for(row in 0..1) bits.put(box(true).apply {
+                for(b in row*4..row*4+3) put(CheckBox(this@MainActivity).apply {
+                    text=b.toString()
+                    setTextColor(Color.WHITE)
+                    isChecked=(bytes[pos] and (1 shl b))!=0
+                    setOnCheckedChangeListener { _,checked->
+                        val mask=1 shl b
+                        bytes[pos]=if(checked) bytes[pos] or mask else bytes[pos] and mask.inv()
+                        refresh()
+                    }
+                },1f)
+            })
+            refresh()
+        }
+        form.put(label("Биты 0–7 · галочка означает 1. Назначения для этой версии ПО не проверены. Изменения хранятся только на телефоне."))
+        form.put(box(true).apply{
+            put(action("‹ Назад"){if(pos>0){pos--;drawBits()}},1f)
+            put(action("Далее ›"){if(pos<bytes.lastIndex){pos++;drawBits()}},1f)
+        })
+        form.put(bits)
+        form.put(preview)
+        fun applyHex(s:String){
+            s.chunked(2).forEachIndexed { i,v->bytes[i]=v.toInt(16) }
+            drawBits()
+        }
+        if(saved.isNotEmpty() && saved.length==original.length) form.put(action("Загрузить черновик"){applyHex(saved)})
+        form.put(action("Вернуть оригинал"){applyHex(original)})
+        form.put(action("Сохранить черновик",true){
+            prefs.edit().putString(key+"Source",identityText).putString(key,hex()).apply()
+            toast("Сохранено локально")
+        })
+        drawBits()
+        android.app.AlertDialog.Builder(this).setTitle(if(demo) "ДЕМО · Редактор" else "Кодировка · 01")
+            .setView(ScrollView(this).apply {addView(form)}).setNegativeButton("Закрыть",null).show()
+    }
+
+    private var peak=0.0
+    private var demoClear=false
+    private var lastLog=""
+    private var busy=false
+
+    private fun converter(){
+        val form=panelBox()
+        val field=EditText(this).apply{
+            setTextColor(Color.WHITE)
+            setHintTextColor(muted)
+            hint="Пиковый расход, г/с"
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val result=label("120 г/с ≈ 150 л.с.",22,green,true)
+        form.put(label("Оценка по пику ДМРВ при полной нагрузке вблизи уровня моря. На холостом ходу и при частичной нагрузке неприменима."))
+        form.put(field)
+        form.put(box(true).apply {
+            put(action("Текущий"){
+                readings[16]?.value?.let { field.setText(number(it)) } ?: toast("Нет показаний ДМРВ")
+            },1f)
+            put(action("Пик сеанса"){
+                if(peak>0) field.setText(number(peak)) else toast("Нет показаний ДМРВ")
+            },1f)
+        })
+        val confirm=CheckBox(this).apply{
+            text="Это пик при полной нагрузке"
+            setTextColor(Color.WHITE)
+        }
+        form.put(confirm)
+        form.put(action("Рассчитать",true){
+            val hp=estimatedHp(field.text.toString())
+            result.text=when{
+                hp==null->"Введите от 0,01 до 655,35 г/с"
+                !confirm.isChecked->"Подтвердите условия замера"
+                else->"≈ "+hp.roundToInt()+" л.с."
+            }
+        })
+        form.put(result)
+        form.put(label("Формула Ross-Tech · г/с ÷ 0,8. Это ориентир, без поправок на смесь и прошивку. Пик сеанса может оказаться неполным.",12))
+        field.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun afterTextChanged(s:android.text.Editable?){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                confirm.isChecked=false
+                result.text="—"
+            }
+        })
+        android.app.AlertDialog.Builder(this).setTitle(if(demo) "ДЕМО · Мощность" else "Мощность по ДМРВ")
+            .setView(ScrollView(this).apply { addView(form) }).setNegativeButton("Закрыть",null).show()
+    }
+
+    private fun requestFaults()=diagnose(Task.CODES)
+    private fun diagnose(task:Task){
+        if(busy) return toast("Дождитесь завершения запроса")
+        if(demo){
+            val d=Diagnostic(task)
+            if(task==Task.CLEAR) demoClear=true
+            while(true){
+                val cmd=d.next() ?: break
+                val raw=when(cmd){
+                    "ATDPN"->"A6"
+                    "ATSH7E0","ATSH7DF"->"OK"
+                    "22F187"->"62F18744454D4F"
+                    "22F189"->"62F18930303031"
+                    "220600"->"6206000010200401"
+                    "010C"->"410C0000"
+                    "010D"->"410D00"
+                    "04"->"44"
+                    "03"->if(demoClear) "4300" else "43010171"
+                    "07"->if(demoClear) "4700" else "47010302"
+                    "0A"->"4A00"
+                    "0600","0620","0640","0660","0680"->"46"+cmd.takeLast(2)+"00000001"
+                    "06A0"->"46A078000000"
+                    "06A2","06A3","06A4","06A5"->"46"+cmd.takeLast(2)+"0C2400"+(if(cmd=="06A3" && !demoClear) "03" else "00")+"0000FFFF"
+                    "020200"->if(demoClear) "4202000000" else "4202000171"
+                    "020000"->"42000008110000"
+                    "020500"->"42050084"
+                    "020C00"->"420C000B40"
+                    "021000"->"421000BC"
+                    "090A"->"490A0143444142"
+                    "0904"->"49040144454D4F"
+                    else->"NO DATA"
+                }
+                d.accept(cmd,raw)
+            }
+            showReport(d)
+        } else if(!link.ready) faults.text="Подключите адаптер"
+        else if(link.request(task)){
+            busy=true
+            faults.text=if(task==Task.CLEAR) "Проверка условий сброса…" else "Чтение…"
         }
     }
-    private fun showCodes(raw:String){
-        val descriptions=mapOf("P0171" to "Бедная смесь, ряд 1","P0172" to "Богатая смесь, ряд 1",
-            "P0101" to "Диапазон сигнала ДМРВ","P0300" to "Множественные пропуски зажигания",
-            "P0299" to "Недостаточный наддув")
-        val list=codes(raw)
-        faults.text=when {
-            list==null -> "Ответ не распознан\n"+raw.take(300)
-            list.isEmpty() -> "Сохранённых кодов OBD-II в ответе нет"
-            else -> list.joinToString("\n") { code ->
-                val desc=descriptions[code] ?: if(code.matches(Regex("P030[1-4]")))
-                    "Пропуски зажигания, цилиндр "+code.last() else "Код OBD-II"
-                "$code · $desc"
-            }
+
+    private fun showReport(d:Diagnostic){
+        busy=false
+        lastLog=d.log()
+        if(d.task==Task.VAG){
+            original=d.coding
+            identityText=d.report()
         }
+        faults.text=(if(demo) "ДЕМО\n" else "")+d.report()
+        if(d.task==Task.CLEAR && d.sentClear && !demo){
+            readings.clear()
+            values.values.forEach { it.text="—" }
+        }
+    }
+
+    private fun confirmClear(){
+        if(!demo && !link.ready) return toast("Подключите адаптер")
+        if(busy) return toast("Дождитесь завершения запроса")
+        android.app.AlertDialog.Builder(this)
+            .setTitle(if(demo) "Сбросить демо-коды?" else "Удалить ошибки OBD-II?")
+            .setMessage(if(demo) "Имитация без отправки команд автомобилю." else
+                "Сохраните коды и стоп-кадр. Остановите автомобиль, заглушите двигатель и включите зажигание.\n\nКоманда 04 удалит сбрасываемые коды и стоп-кадры, обнулит готовность мониторов в ответивших блоках OBD-II. Постоянные коды останутся. Отменить удаление нельзя.")
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Сбросить"){_,_->diagnose(Task.CLEAR)}.show()
+    }
+
+    override fun onPause(){
+        if(::link.isInitialized) link.abortClear()
+        super.onPause()
     }
 
     private fun record(id:Int,r:Reading){
         readings[id]=r
+        if(id==16) peak=max(peak,r.value ?: 0.0)
         values[id]?.text=r.display
         val now=System.currentTimeMillis()
         r.value?.let {
@@ -344,6 +508,11 @@ class MainActivity:Activity() {
         link.close("Нет связи")
         if(clear || demo){
             rows.clear()
+            lastLog=""
+            original=""
+            identityText=""
+            peak=0.0
+            demoClear=false
             data.clear()
             ids=emptyList()
             plots=emptyList()
@@ -357,7 +526,7 @@ class MainActivity:Activity() {
         reset(true)
         demo=true
         status.text="ДЕМО  ·  Синтетические данные"
-        val samples=mapOf(3 to "0200",4 to "30",5 to "84",7 to "86",11 to "23",13 to "00",
+        val samples=mapOf(1 to "81070000",14 to "8C",31 to "0350",33 to "000A",46 to "20",49 to "013D",51 to "64",60 to "19A0",67 to "0027",69 to "05",70 to "40",73 to "26",76 to "14",89 to "01FE",90 to "00",94 to "0010",97 to "8D",98 to "89",99 to "00FA",3 to "0200",4 to "30",5 to "84",7 to "86",11 to "23",13 to "00",
             15 to "45",17 to "20",35 to "01F4",47 to "93",66 to "36B0",68 to "8000",92 to "7F")
         discover((samples.keys+listOf(6,12,16)).sorted())
         timer.post(object:Runnable{
@@ -366,7 +535,7 @@ class MainActivity:Activity() {
                 val dynamic=mapOf(6 to (128+4*sin(2*t)).roundToInt().hex(),
                     12 to ((720+14*sin(t))*4).roundToInt().hex().padStart(4,'0'),
                     16 to (182+12*sin(t)+4*cos(3*t)).roundToInt().hex().padStart(4,'0'))
-                (samples+dynamic).forEach { (id,hex)->record(id,Catalog[id].read("41"+id.hex()+hex)) }
+                (samples+dynamic+(1 to if(demoClear) "00070000" else "81070000")).forEach { (id,hex)->record(id,Catalog[id].read("41"+id.hex()+hex)) }
                 timer.postDelayed(this,500)
             }
         })

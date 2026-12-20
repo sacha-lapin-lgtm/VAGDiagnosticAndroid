@@ -3,7 +3,7 @@ package com.vagdiagnostic
 fun Int.hex()=toString(16).uppercase().padStart(2,'0')
 // ELM with CAN auto-formatting and headers disabled prints a length
 // followed by numbered lines for longer replies. Reject incomplete sets.
-private fun longFrames(raw:String):List<String>{
+internal fun longFrames(raw:String):List<String>{
     val result=mutableListOf<String>()
     var size=0
     var index=0
