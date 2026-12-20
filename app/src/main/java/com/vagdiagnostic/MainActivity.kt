@@ -24,7 +24,7 @@ class MainActivity:Activity() {
     private val rows=ArrayDeque<String>()
     private val home=listOf(16,12,6,7,11,5)
     private var ids=listOf<Int>()
-    private var plots=listOf(16,12)
+    private var plots=emptyList<Int>()
     private lateinit var status:TextView
     private lateinit var faults:TextView
     private lateinit var link:Link
@@ -163,7 +163,7 @@ class MainActivity:Activity() {
             }
             2->{
                 body.put(label("Сравнение",23,Color.WHITE,true))
-                body.put(label(if(plots.isEmpty()) "Нет числовых параметров" else "На этой вкладке опрашиваются только выбранные датчики. Нажмите на название для замены."))
+                body.put(label(if(plots.isEmpty()) "Нет числовых параметров" else if(!link.ready && !demo) "Журнал последнего сеанса" else "На этой вкладке опрашиваются только выбранные датчики. Нажмите на название для замены."))
                 plots.forEachIndexed { i,id->
                     body.put(panelBox().apply {
                         put(action(Catalog[id].title+"  ▾"){choose(i)})
@@ -332,7 +332,9 @@ class MainActivity:Activity() {
         graphs.forEach { it.invalidate() }
         val mode=if(demo) "DEMO" else "OBD"
         val p=Catalog[id]
-        val hex=r.raw.uppercase().filter { it in "0123456789ABCDEF " }
+        val hex=r.raw.uppercase().lines().joinToString(" | ") { line->
+            line.filter { it in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ :." }
+        }
         rows.addLast("$now,$mode,${p.cmd},${p.title},${r.value ?: ""},${p.unit},\"${r.display}\",\"$hex\"")
         if(rows.size>10000) rows.removeFirst()
     }
@@ -389,7 +391,7 @@ class MainActivity:Activity() {
     private fun toast(msg:String)=Toast.makeText(this,msg,Toast.LENGTH_SHORT).show()
     private fun export(){
         if(rows.isEmpty()) return toast("Пока нет измерений")
-        csv="timestamp_ms,source,pid,sensor,value,unit,display,hex\n"+rows.joinToString("\n")
+        csv="timestamp_ms,source,pid,sensor,value,unit,display,response\n"+rows.joinToString("\n")
         val prefix=if(demo) "DEMO" else "OBD"
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)

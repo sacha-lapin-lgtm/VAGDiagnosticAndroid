@@ -1,9 +1,40 @@
 package com.vagdiagnostic
 
 fun Int.hex()=toString(16).uppercase().padStart(2,'0')
+// ELM with CAN auto-formatting and headers disabled prints a length
+// followed by numbered lines for longer replies. Reject incomplete sets.
+private fun longFrames(raw:String):List<String>{
+    val result=mutableListOf<String>()
+    var size=0
+    var index=0
+    var bytes=""
+    for(line in raw.uppercase().lines()){
+        val s=line.replace(" ","").trim('>','\t')
+        when {
+            s.matches(Regex("[0-9A-F]{3}"))->{
+                size=s.toInt(16)*2
+                index=0
+                bytes=""
+            }
+            size>0 && s.startsWith(index.toString(16).uppercase()+":")->{
+                val chunk=s.substringAfter(':')
+                if(chunk.length%2!=0 || !chunk.matches(Regex("[0-9A-F]+"))) break
+                bytes+=chunk
+                index++
+                if(bytes.length>=size){
+                    result.add(bytes.take(size))
+                    size=0
+                }
+            }
+            s.isNotEmpty()->size=0
+        }
+    }
+    return result
+}
+
 private fun payloads(pid:Int,raw:String):List<String>{
     val key="41"+pid.hex()
-    return frames(raw).filter { it.startsWith(key) && it.length>4 && it.length%2==0 }.map { it.drop(4) }
+    return (frames(raw)+if(':' in raw) longFrames(raw) else emptyList()).filter { it.startsWith(key) && it.length>4 && it.length%2==0 }.map { it.drop(4) }
 }
 
 fun supported(base:Int,raw:String):List<Int>? {
@@ -34,8 +65,29 @@ class Pid(val id:Int,val title:String,val unit:String,val help:String,
 
 object Catalog {
     private val known=mutableMapOf<Int,Pid>()
+    private val extra=mapOf(
+        95 to "Экологические требования",101 to "Вспомогательные входы и выходы",
+        105 to "Контур EGR",106 to "Воздушная заслонка дизеля",107 to "Температура EGR",
+        108 to "Управление дросселем",109 to "Регулировка давления топлива",110 to "Давление впрыска",
+        111 to "Давление перед компрессором",112 to "Регулировка наддува",113 to "Геометрия турбины",
+        114 to "Перепускной клапан турбины",115 to "Давление выпуска",116 to "Обороты турбины",
+        117 to "Температура турбины 1",118 to "Температура турбины 2",119 to "Охладитель наддува",
+        122 to "Перепад давления DPF",123 to "Сажевый фильтр",124 to "Температура DPF",
+        125 to "Контроль NOx",126 to "Контроль частиц",127 to "Время работы мотора",
+        129 to "Время AECD 1–5",130 to "Время AECD 6–10",131 to "Датчик NOx",
+        132 to "Температура коллектора",133 to "Реагент NOx",134 to "Датчик частиц",
+        135 to "Давление впуска",136 to "Система SCR",137 to "Время AECD 11–15",
+        138 to "Время AECD 16–20",139 to "Очистка выхлопа дизеля",140 to "Широкополосный зонд",
+        143 to "Частицы по рядам",144 to "Система WWH-OBD",145 to "Система WWH-OBD",
+        146 to "Управление топливом",147 to "Счётчики WWH-OBD",148 to "Предупреждения NOx",
+        152 to "Температура выпуска",153 to "Температура выпуска",154 to "Батарея гибрида",
+        155 to "Реагент AdBlue",156 to "Кислородные датчики",157 to "Подача топлива",
+        158 to "Поток выхлопных газов",159 to "Использование топливной системы",
+        161 to "Скорректированный NOx",163 to "Давление EVAP",167 to "NOx 3 и 4",
+        168 to "Скорректированный NOx 3 и 4",195 to "Уровень топлива A/B",196 to "Контроль частиц"
+    )
     operator fun get(id:Int)=known.getOrPut(id){
-        Pid(id,"Параметр "+id.hex(),"","Нет проверенной формулы. Ниже показан ответ адаптера.",1,false){
+        Pid(id,extra[id] ?: "Параметр "+id.hex(),"","Нет проверенной формулы. Ниже показан ответ адаптера.",1,false){
             Reading("HEX "+it.joinToString(" "){ b->b.hex() })
         }
     }
@@ -151,6 +203,24 @@ object Catalog {
             (0..1).filter { a[0] and (1 shl it)!=0 }.joinToString { k->
                 (k+1).toString()+" · "+if(i==102) number((a[1+2*k]*256+a[2+2*k])/32.0)+" г/с" else (a[k+1]-40).toString()+" °C"
             }.ifEmpty{"Нет каналов"}
+        }
+        for(i in 120..121) status(i,"Температура выпуска · ряд "+(i-119),"Температура отработавших газов по доступным датчикам.",9){ a->
+            (0..3).filter { (a[0] and (1 shl it))!=0 }.joinToString { k->
+                (k+1).toString()+" · "+number((a[1+k*2]*256+a[2+k*2])/10.0-40)+" °C"
+            }.ifEmpty { "Нет каналов" }
+        }
+        scalar(162,"Топливо на такт","мг/такт","Масса топлива на рабочий такт цилиндра.",2){it/32.0}
+        known[164]=Pid(164,"Передаточное отношение","","Отношение скоростей валов. По нему нельзя однозначно определить номер передачи DSG.",4,true){
+            if((it[0] and 2)==0) Reading("Нет канала") else {
+                val ratio=(it[2]*256+it[3])/1000.0
+                Reading(number(ratio),ratio)
+            }
+        }
+        status(165,"Запрос AdBlue","Заданная дозировка реагента дизельного двигателя.",4){
+            if((it[0] and 1)==0) "Нет канала" else number(it[1]/2.0)+" %"
+        }
+        status(169,"Кнопка отключения ABS","Состояние переключателя по данным OBD.",4){
+            if((it[0] and 1)==0) "Нет канала" else if((it[1] and 1)==1) "Да" else "Нет"
         }
         known[166]=Pid(166,"Одометр","км","Пробег, сообщаемый ЭБУ.",4,true){
             val km=it.take(4).fold(0L){n,b->n*256+b}/10.0

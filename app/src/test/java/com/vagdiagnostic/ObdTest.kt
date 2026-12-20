@@ -15,6 +15,13 @@ class ObdTest {
         assertEquals(1.0,Catalog[36].read("412480001000").value!!,0.001)
         assertEquals("HEX 01 AB",Catalog[221].read("41DD01AB").display)
     }
+    @Test fun extendedFrames(){
+        val egt=Catalog[120]
+        assertEquals("1 · 60 °C",egt.read("00B\r0:41780103E800\r1:0000000000\r>").display)
+        assertEquals("Нет разбора",egt.read("00B\r0:41780103E800\r>").display)
+        assertNull(Catalog[164].read("41A400001000").value)
+        assertEquals(4.096,Catalog[164].read("41A402001000").value!!,0.001)
+    }
     @Test fun pages(){
         assertEquals(listOf(1,12,16,32),supported(0,"0100\rSEARCHING...41 00 80 11 00 01\r>"))
         assertEquals(listOf(33,63),supported(32,"412080000000\r412000000002"))
