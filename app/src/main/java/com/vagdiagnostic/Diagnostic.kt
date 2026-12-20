@@ -1,20 +1,10 @@
 package com.vagdiagnostic
 
-enum class Task { CODES, MISFIRE, TESTS, FREEZE, INFO, VAG, CLEAR }
+enum class Task { CODES, MISFIRE, TESTS, FREEZE, INFO, VAG, CLEAR, CONFIRMED_CLEAR }
 
 private fun linesOf(raw:String)=raw.uppercase().lines().map {
     it.replace(" ","").trim('>','\t')
 }.filter { it.isNotEmpty() }
-
-fun stationary(cmd:String,raw:String):Boolean {
-    val expected=when(cmd){
-        "010C"->"410C0000"
-        "010D"->"410D00"
-        else->return false
-    }
-    val lines=linesOf(raw)
-    return lines.isNotEmpty() && lines.all { it==expected }
-}
 
 private fun packets(raw:String)=linesOf(raw).filter {
     it.length%2==0 && it.matches(Regex("[A-F0-9]+"))
@@ -75,6 +65,11 @@ fun monitor(mid:Int,raw:String):String {
 
 // One transaction at a time. A reset is never retried, including after disconnect.
 class Diagnostic(val task:Task){
+    var vin=""
+        private set
+    var extraConfirmation=false
+        private set
+    private var speed=0
     var coding=""
         private set
     var restoreFailed=false
@@ -98,7 +93,7 @@ class Diagnostic(val task:Task){
             Task.VAG->pending.add("ATDPN")
             Task.INFO->pending.addAll(listOf("0902","0904","0906","090A"))
             Task.FREEZE->pending.add("020200")
-            Task.CLEAR->pending.add("010D")
+            Task.CLEAR,Task.CONFIRMED_CLEAR->pending.add("010D")
         }
     }
     fun next()=pending.removeFirstOrNull()
@@ -117,13 +112,30 @@ class Diagnostic(val task:Task){
             }
             "ATSH7DF"->restoreFailed=linesOf(raw)!=listOf("OK")
             "010D","010C"->{
-                if(task!=Task.CLEAR || !stationary(cmd,raw)) results.add("Сброс отменён. Нужны подтверждённые нулевые скорость и обороты.")
-                else pending.add(if(cmd=="010D") "010C" else "04")
+                val speedQuery=cmd=="010D"
+                val reply=linesOf(raw).distinct().singleOrNull()
+                val pattern=if(speedQuery) "410D[0-9A-F]{2}" else "410C[0-9A-F]{4}"
+                if(reply==null || !reply.matches(Regex(pattern))){
+                    results.add("Сброс отменён · не удалось проверить скорость или обороты")
+                } else if(speedQuery){
+                    speed=reply.drop(4).toInt(16)
+                    pending.add("010C")
+                } else {
+                    val rpm=reply.drop(4).toInt(16)/4.0
+                    if(task==Task.CLEAR && (rpm>0 || speed>0)){
+                        extraConfirmation=true
+                        results.add("Скорость $speed км/ч · "+number(rpm)+" об/мин")
+                    } else if(task==Task.CONFIRMED_CLEAR || task==Task.CLEAR) pending.add("04")
+                }
             }
             "04"->{
                 sentClear=true
                 val lines=linesOf(raw)
-                results.add(if(lines.isNotEmpty() && lines.all { it=="44" }) "Получено подтверждение сброса. Повторное чтение ниже." else "Сброс не подтверждён. Проверьте повторное чтение.")
+                results.add(when {
+                    "7F0422" in lines->"ЭБУ отказал · условия сброса не выполнены (22). Остановитесь и заглушите двигатель."
+                    lines.isNotEmpty() && lines.all { it=="44" }->"Получено подтверждение сброса. Повторное чтение ниже."
+                    else->"Сброс не подтверждён. Проверьте повторное чтение."
+                })
                 pending.addAll(dtcs)
             }
             in dtcs->{
@@ -140,6 +152,7 @@ class Diagnostic(val task:Task){
                 val vals=packets(raw).filter { it.startsWith("49"+cmd.takeLast(2)) }.map { it.drop(6) }.map { hex->
                     if(cmd=="0906") hex.chunked(8).joinToString() else hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("").replace(Regex("[^ -~]+")," ").trim()
                 }
+                if(cmd=="0902") vin=vals.distinct().singleOrNull()?.takeIf(::validVin).orEmpty()
                 results.add(title+" · "+vals.joinToString(" / ").ifBlank { "нет данных" })
             }
             in identity.keys.map { "22"+it }->{
@@ -151,6 +164,7 @@ class Diagnostic(val task:Task){
                     did=="0600"->{ coding=hex; hex }
                     else->hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("").replace(Regex("[^ -~]+")," ").trim().ifEmpty { hex }
                 }
+                if(did=="F190" && validVin(value)) vin=value
                 results.add(identity.getValue(did)+" · "+value)
             }
             else->{
@@ -180,3 +194,5 @@ fun estimatedHp(text:String):Double? {
     if(!maf.isFinite() || maf<=0 || maf>655.35) return null
     return maf/0.8
 }
+
+fun validVin(value:String)=value.matches(Regex("[A-HJ-NPR-Z0-9]{17}"))

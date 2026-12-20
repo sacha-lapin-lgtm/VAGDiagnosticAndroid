@@ -4,7 +4,7 @@ import org.junit.Assert.*
 
 class DiagnosticTest {
     @Test fun gates(){
-        for(speed in listOf("NO DATA","410D01","410D00\r410D02","7F0112","")){
+        for(speed in listOf("NO DATA","410D00\r410D02","7F0112","")){
             val d=Diagnostic(Task.CLEAR)
             d.accept(d.next()!!,speed)
             assertNull(d.next())
@@ -13,6 +13,19 @@ class DiagnosticTest {
         d.accept(d.next()!!,"410D00")
         d.accept(d.next()!!,"410C0B40")
         assertNull(d.next())
+        assertTrue(d.extraConfirmation)
+        val moving=Diagnostic(Task.CLEAR)
+        moving.accept(moving.next()!!,"410D10")
+        moving.accept(moving.next()!!,"410C0000")
+        assertTrue(moving.extraConfirmation)
+        assertNull(moving.next())
+        val confirmed=Diagnostic(Task.CONFIRMED_CLEAR)
+        confirmed.accept(confirmed.next()!!,"410D10")
+        confirmed.accept(confirmed.next()!!,"410C0B40")
+        assertEquals("04",confirmed.next())
+        confirmed.accept("04","7F0422")
+        assertTrue(confirmed.report().contains("отказал"))
+        assertEquals("03",confirmed.next())
         val ok=Diagnostic(Task.CLEAR)
         ok.accept(ok.next()!!,"410D00")
         ok.accept(ok.next()!!,"410C0000")
@@ -41,6 +54,12 @@ class DiagnosticTest {
         assertEquals("001234",d.coding)
         assertFalse(d.restoreFailed)
         assertNull(d.next())
+    }
+    @Test fun vin(){
+        val d=Diagnostic(Task.INFO)
+        d.accept("0902","4902013132333435363738394142434445464748")
+        assertEquals("123456789ABCDEFGH",d.vin)
+        assertFalse(validVin("123"))
     }
     @Test fun maf(){
         assertEquals(150.0,estimatedHp("120,0")!!,0.01)

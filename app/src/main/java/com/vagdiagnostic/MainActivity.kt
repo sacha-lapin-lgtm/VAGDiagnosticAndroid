@@ -188,6 +188,7 @@ class MainActivity:Activity() {
                     put(action("Данные ЭБУ"){diagnose(Task.INFO)},1f)
                 })
                 body.put(action("01 · Идентификация и кодировка VAG"){diagnose(Task.VAG)})
+                body.put(action("Сверить VIN автомобиля"){profileVin()})
                 body.put(action("Редактор кодировки · локально"){editor()})
                 body.put(action("Все доступные тесты · Mode 06"){diagnose(Task.TESTS)})
                 body.put(action("Сбросить ошибки"){confirmClear()}.apply {setTextColor(0xffff9487.toInt())})
@@ -303,6 +304,29 @@ class MainActivity:Activity() {
         }
     }
 
+    private var ecuVin=""
+    private fun profileVin(){
+        val prefs=getSharedPreferences("vehicle",MODE_PRIVATE)
+        val field=EditText(this).apply{
+            setSingleLine()
+            hint="17 символов VIN"
+            setText(prefs.getString("vin",""))
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Мой Superb · VIN")
+            .setMessage(if(ecuVin.isEmpty()) "Сначала запросите «Данные ЭБУ» или идентификацию VAG. Эталон хранится локально." else "VIN блока · "+ecuVin)
+            .setView(field).setPositiveButton("Сверить"){_,_->
+                val entered=field.text.toString().trim().uppercase()
+                if(!validVin(entered)) toast("Неверный формат VIN") else{
+                    prefs.edit().putString("vin",entered).apply()
+                    toast(vinStatus(entered))
+                }
+            }.setNegativeButton("Отмена",null).setNeutralButton("Забыть"){_,_->prefs.edit().remove("vin").apply()}.show()
+    }
+    private fun vinStatus(expected:String)=when{
+        ecuVin.isEmpty()->"VIN блока не получен"
+        expected==ecuVin->"VIN совпадает"
+        else->"Внимание · VIN отличается"
+    }
     private var original=""
     private var identityText=""
     private fun editor(){
@@ -456,12 +480,26 @@ class MainActivity:Activity() {
     private fun showReport(d:Diagnostic){
         busy=false
         lastLog=d.log()
+        if(d.extraConfirmation){
+            faults.text=d.report()+"\nОжидание подтверждения"
+            android.app.AlertDialog.Builder(this).setTitle("Повторное подтверждение")
+                .setMessage(d.report()+"\n\nПри движении управлять приложением может только пассажир. Рекомендуется остановиться и заглушить двигатель. ЭБУ может отклонить запрос. Коды, результаты тестов и стоп-кадры могут быть удалены.")
+                .setNegativeButton("Отмена"){_,_->faults.text="Сброс отменён"}
+                .setOnCancelListener { faults.text="Сброс отменён" }
+                .setPositiveButton("Отправить запрос"){_,_->diagnose(Task.CONFIRMED_CLEAR)}.show()
+            return
+        }
         if(d.task==Task.VAG){
             original=d.coding
             identityText=d.report()
         }
         faults.text=(if(demo) "ДЕМО\n" else "")+d.report()
-        if(d.task==Task.CLEAR && d.sentClear && !demo){
+        if(d.task==Task.INFO || d.task==Task.VAG){
+            ecuVin=d.vin
+            val expected=getSharedPreferences("vehicle",MODE_PRIVATE).getString("vin","").orEmpty()
+            if(expected.isNotEmpty()) faults.append("\n"+vinStatus(expected))
+        }
+        if(d.sentClear && !demo){
             readings.clear()
             values.values.forEach { it.text="—" }
         }
@@ -473,7 +511,7 @@ class MainActivity:Activity() {
         android.app.AlertDialog.Builder(this)
             .setTitle(if(demo) "Сбросить демо-коды?" else "Удалить ошибки OBD-II?")
             .setMessage(if(demo) "Имитация без отправки команд автомобилю." else
-                "Сохраните коды и стоп-кадр. Остановите автомобиль, заглушите двигатель и включите зажигание.\n\nКоманда 04 удалит сбрасываемые коды и стоп-кадры, обнулит готовность мониторов в ответивших блоках OBD-II. Постоянные коды останутся. Отменить удаление нельзя.")
+                "Сохраните коды и стоп-кадр. Рекомендуется остановиться, заглушить двигатель и включить зажигание. Не пользуйтесь телефоном за рулём.\n\nКоманда 04 удалит сбрасываемые коды и стоп-кадры, обнулит готовность мониторов в ответивших блоках OBD-II. Постоянные коды останутся. Отменить удаление нельзя.")
             .setNegativeButton("Отмена",null)
             .setPositiveButton("Сбросить"){_,_->diagnose(Task.CLEAR)}.show()
     }
@@ -509,6 +547,7 @@ class MainActivity:Activity() {
         if(clear || demo){
             rows.clear()
             lastLog=""
+            ecuVin=""
             original=""
             identityText=""
             peak=0.0

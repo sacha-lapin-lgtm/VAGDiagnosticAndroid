@@ -31,7 +31,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
     private var command=""
     private var started=0L
     fun abortClear(){
-        if(job?.task==Task.CLEAR && !job!!.sentClear) close("Операция прервана. Проверьте коды.")
+        if((job?.task==Task.CLEAR || job?.task==Task.CONFIRMED_CLEAR) && !job!!.sentClear) close("Операция прервана. Проверьте коды.")
     }
     private val timeout=Runnable { close("Нет ответа. Проверьте зажигание и ScanX") }
 
