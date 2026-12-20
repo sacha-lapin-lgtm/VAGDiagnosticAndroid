@@ -194,7 +194,7 @@ class MainActivity : Activity() {
                 )
                 if (cccd != null) {
                     cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                    g.writeDescriptor(ccccd)
+                    g.writeDescriptor(cccd)
                 }
             }
             status("BLE подключён; UART-кандидат найден")
