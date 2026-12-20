@@ -65,6 +65,34 @@ fun monitor(mid:Int,raw:String):String {
 
 // One transaction at a time. A reset is never retried, including after disconnect.
 class Diagnostic(val task:Task){
+    private var part=""
+    private var revision=""
+    private var calibration=""
+    fun profile():String {
+        if(task==Task.INFO){
+            val cal=compact(calibration)
+            return when(cal){
+                "3T0907115F0040"->"CAL ID совпадает с профилем · 3T0 907 115 F / 0040"
+                "3T0907115F"->"CAL ID содержит номер профиля · версия неизвестна"
+                else->"По CAL ID профиль не подтверждён. Попробуйте идентификацию VAG."
+            }
+        }
+        if(task!=Task.VAG) return ""
+        val a=compact(part)
+        val v=compact(revision)
+        fun check(actual:String,expected:String)=when(actual){
+            ""->"нет ответа"
+            expected->"совпадает"
+            else->"отличается"
+        }
+        val title=when {
+            (a.isNotEmpty() && a!="3T0907115F") || (v.isNotEmpty() && v!="0040")->"Есть расхождение с профилем"
+            a.isEmpty() || v.isEmpty()->"Профиль подтверждён не полностью"
+            else->"Номер и версия ПО совпадают"
+        }
+        return title+"\n3T0 907 115 F · "+check(a,"3T0907115F")+"\n0040 · "+check(v,"0040")
+    }
+    private fun compact(s:String)=s.uppercase().replace(Regex("[ ._-]"),"")
     var vin=""
         private set
     var extraConfirmation=false
@@ -152,6 +180,7 @@ class Diagnostic(val task:Task){
                 val vals=packets(raw).filter { it.startsWith("49"+cmd.takeLast(2)) }.map { it.drop(6) }.map { hex->
                     if(cmd=="0906") hex.chunked(8).joinToString() else hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("").replace(Regex("[^ -~]+")," ").trim()
                 }
+                if(cmd=="0904") calibration=vals.distinct().singleOrNull().orEmpty()
                 if(cmd=="0902") vin=vals.distinct().singleOrNull()?.takeIf(::validVin).orEmpty()
                 results.add(title+" · "+vals.joinToString(" / ").ifBlank { "нет данных" })
             }
@@ -164,6 +193,8 @@ class Diagnostic(val task:Task){
                     did=="0600"->{ coding=hex; hex }
                     else->hex.chunked(2).map { it.toInt(16).toChar() }.joinToString("").replace(Regex("[^ -~]+")," ").trim().ifEmpty { hex }
                 }
+                if(did=="F187" && hex.isNotEmpty()) part=value
+                if(did=="F189" && hex.isNotEmpty()) revision=value
                 if(did=="F190" && validVin(value)) vin=value
                 results.add(identity.getValue(did)+" · "+value)
             }

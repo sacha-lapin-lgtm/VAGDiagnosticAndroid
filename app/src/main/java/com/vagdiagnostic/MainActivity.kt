@@ -70,7 +70,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.4",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.4.1",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -120,7 +120,8 @@ class MainActivity:Activity() {
                 body.put(panelBox().apply{
                     put(label("Škoda Superb II FL",26,Color.WHITE,true))
                     put(label("1.8 TSI   /   CDAB     •     DSG",13,green))
-                    put(label("ДВИГАТЕЛЬ     /     4 ЦИЛИНДРА",12))
+                    put(label("Профиль ЭБУ   ·   3T0 907 115 F   /   0040",13))
+                    put(label("3T   /   2014     •     4 цилиндра",12))
                     put(instrument(true),height=dp(52))
                 })
                 body.put(box(true).apply {
@@ -446,8 +447,8 @@ class MainActivity:Activity() {
                 val raw=when(cmd){
                     "ATDPN"->"A6"
                     "ATSH7E0","ATSH7DF"->"OK"
-                    "22F187"->"62F18744454D4F"
-                    "22F189"->"62F18930303031"
+                    "22F187"->"62F18733543039303731313546"
+                    "22F189"->"62F18930303430"
                     "220600"->"6206000010200401"
                     "010C"->"410C0000"
                     "010D"->"410D00"
@@ -464,7 +465,7 @@ class MainActivity:Activity() {
                     "020C00"->"420C000B40"
                     "021000"->"421000BC"
                     "090A"->"490A0143444142"
-                    "0904"->"49040144454D4F"
+                    "0904"->"4904013354303930373131354630303430"
                     else->"NO DATA"
                 }
                 d.accept(cmd,raw)
@@ -493,7 +494,9 @@ class MainActivity:Activity() {
             original=d.coding
             identityText=d.report()
         }
-        faults.text=(if(demo) "ДЕМО\n" else "")+d.report()
+        val profile=d.profile()
+        faults.text=(if(demo) "ДЕМО · пример ответа\n" else "")+
+            (if(profile.isEmpty()) "" else profile+"\n\n")+d.report()
         if(d.task==Task.INFO || d.task==Task.VAG){
             ecuVin=d.vin
             val expected=getSharedPreferences("vehicle",MODE_PRIVATE).getString("vin","").orEmpty()
