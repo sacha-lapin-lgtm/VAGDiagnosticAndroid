@@ -110,15 +110,30 @@ class Diagnostic(val task:Task,targets:List<Module> = emptyList()){
             Task.CLEAR,Task.CONFIRMED_CLEAR->pending.add("010D")
         }
     }
-    fun next()=scan?.next() ?: pending.removeFirstOrNull()
-    fun report()=scan?.report() ?: results.joinToString("\n\n").ifBlank { "ЭБУ не вернул данные" }
+    var obdFallback=false
+        private set
+    private var engineHeaderRestored=false
+    fun next():String? {
+        scan?.next()?.let { return it }
+        if(!obdFallback && !restoreFailed &&
+            (scan?.engineFallback==true || (task==Task.VAG && engineHeaderRestored &&
+                part.isBlank() && revision.isBlank() && coding.isBlank() && vin.isBlank()))){
+            obdFallback=true
+            results.add("Общий запрос OBD-II · 7DF\nОтветы могут поступать от нескольких блоков. Длинная кодировка через OBD-II недоступна.")
+            pending.addAll(listOf("0100","0902","0904","090A"))
+            if(scan!=null) pending.addAll(dtcs)
+        }
+        return pending.removeFirstOrNull()
+    }
+    fun report()=listOfNotNull(scan?.report(),results.joinToString("\n\n")).filter { it.isNotBlank() }
+        .joinToString("\n\n").ifBlank { "ЭБУ не вернул данные" }
     fun recordRecovery(cmd:String,raw:String){
         trace.add("OBD · "+cmd+" → "+raw.trim().lines().joinToString(" / "))
     }
     fun log()=trace.joinToString("\n")
     fun accept(cmd:String,raw:String){
         trace.add(cmd+"  →  "+raw.trim().lines().joinToString(" / "))
-        if(scan!=null){
+        if(scan!=null && !obdFallback){
             scan.accept(cmd,raw)
             restoreFailed=scan.restoreFailed
             return
@@ -137,7 +152,11 @@ class Diagnostic(val task:Task,targets:List<Module> = emptyList()){
             }
             "1901FF"->memory.summary(raw)
             "1902FF"->results.add(memory.report(raw))
-            "ATSH7DF"->restoreFailed=linesOf(raw)!=listOf("OK")
+            "ATSH7DF"->{
+                restoreFailed=linesOf(raw)!=listOf("OK")
+                engineHeaderRestored=!restoreFailed
+            }
+            "0100"->results.add(if(!supported(0,raw).isNullOrEmpty()) "OBD-II отвечает" else "Нет карты PID · проверяю остальные запросы")
             "010D","010C"->{
                 val speedQuery=cmd=="010D"
                 val reply=linesOf(raw).distinct().singleOrNull()

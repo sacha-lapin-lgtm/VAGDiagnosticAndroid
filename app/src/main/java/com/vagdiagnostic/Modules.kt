@@ -37,6 +37,8 @@ class ModuleScan(val targets:List<Module>){
     private var answered=false
     private var restoring=false
     private var failed=false
+    var engineFallback=false
+        private set
     var restoreFailed=false
         private set
     val codes=mutableListOf<Coding>()
@@ -52,7 +54,10 @@ class ModuleScan(val targets:List<Module>){
         val m=module
         part=""; version=""; hex=""; memory=FaultMemory(); answered=false
         current.clear()
-        pending.addAll(listOf("ATSH"+m.tx,"ATCRA"+m.rx))
+        pending.add("ATSH"+m.tx)
+        // The ScanX accepts CRA7E8 but rejects bare CRA. Engine requests
+        // use the ordinary OBD receive range, like the existing 01 reader.
+        if(m!=Module.ENGINE) pending.add("ATCRA"+m.rx)
         if(m.tx!="7E0" && m.tx!="7E1") pending.addAll(listOf("ATFCSH"+m.tx,"ATFCSD300000","ATFCSM1"))
         pending.addAll(listOf("22F187","22F189","220600","1901FF","1902FF"))
     }
@@ -60,7 +65,8 @@ class ModuleScan(val targets:List<Module>){
         restoring=true
         pending.clear()
         if(module.tx!="7E0" && module.tx!="7E1") pending.add("ATFCSM0")
-        pending.addAll(listOf("ATCRA","ATSH7DF"))
+        if(module!=Module.ENGINE) pending.add("ATCRA")
+        pending.add("ATSH7DF")
     }
     fun accept(cmd:String,raw:String){
         val answer=raw.uppercase().lines().map { it.trim().replace(" ","") }
@@ -120,6 +126,7 @@ class ModuleScan(val targets:List<Module>){
         if(cmd=="1902FF"){
             if(s.startsWith("5902")) answered=true
             val m=module
+            if(m==Module.ENGINE && !s.startsWith("5902")) engineFallback=true
             if(hex.isNotEmpty()) codes.add(Coding(m,part,version,hex))
             val title=m.nameLine+"  ["+m.tx+" → "+m.rx+"]"
             reports.add(if(!answered) title+"\nНет распознанного ответа UDS. Блок может использовать другой протокол."

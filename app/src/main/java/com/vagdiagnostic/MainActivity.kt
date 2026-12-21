@@ -79,7 +79,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.8.1",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.8.2",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -261,6 +261,7 @@ class MainActivity:Activity() {
                     put(action("Стоп-кадр"){diagnose(Task.FREEZE)},1f)
                     put(action("Данные ЭБУ"){diagnose(Task.INFO)},1f)
                 })
+                body.put(action("Двигатель · проверка UDS и OBD-II"){diagnose(Task.MODULES,listOf(Module.ENGINE))})
                 body.put(action("Блоки · сканирование UDS",true){moduleMenu()})
                 body.put(label("Чтение номера, ПО, кодировки и ошибок. Для блоков KWP / TP 2.0 требуется другой транспорт. Очистка ниже относится только к OBD-II.",12))
                 body.put(action("01 · Идентификация и кодировка VAG"){diagnose(Task.VAG)})
@@ -804,6 +805,10 @@ class MainActivity:Activity() {
             return
         }
         d.scan?.let { scan->
+            if(d.obdFallback){
+                if(d.vin.isNotEmpty()) ecuVin=d.vin
+                if(!demo) scanReport=d.report().substringAfterLast("Общий запрос OBD-II")
+            }
             scan.targets.forEach { codingCache.remove(it) }
             scan.codes.forEach { codingCache[it.module]=it }
             faults.text=(if(demo) "ДЕМО · синтетические ответы\n" else "")+d.report()

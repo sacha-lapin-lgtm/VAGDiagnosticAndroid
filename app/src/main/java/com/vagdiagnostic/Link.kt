@@ -204,6 +204,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
                 if(command=="04" && (SystemClock.elapsedRealtime()-started>5000 || !host.hasWindowFocus()))
                     return close("Сброс отменён · повторите проверку")
                 if(command=="ATDPN" || command.startsWith("ATSH") && command!="ATSH7DF") job?.scan?.let { state(it.progress) }
+                if(command=="0100" && job?.obdFallback==true) state("Проверяю обычный OBD-II…")
                 running=true
                 command
             }
@@ -246,7 +247,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
             running=false
             command=current.next().orEmpty()
             if(command.isEmpty()){
-                if(current.restoreFailed || current.scan!=null || active=="ATSH7DF"){
+                if(current.restoreFailed || current.scan!=null || current.obdFallback || active=="ATSH7DF"){
                     beginRecovery(current.restoreFailed)
                 } else {
                     job=null
