@@ -19,6 +19,13 @@ class MainActivity:Activity() {
     private val timer=Handler(Looper.getMainLooper())
     private val data=mutableMapOf<Int,MutableList<Pair<Long,Double>>>()
     private val readings=mutableMapOf<Int,Reading>()
+    private val rates=mutableMapOf<Int,Rate>()
+    private val rateViews=mutableMapOf<Int,TextView>()
+    private fun rateView(id:Int)=label("Частота · —",12).also { rateViews[id]=it }
+    private fun clearRates(){
+        rates.clear()
+        rateViews.values.forEach { it.text="Частота · —" }
+    }
     private val values=mutableMapOf<Int,TextView>()
     private val graphs=mutableListOf<View>()
     private val rows=ArrayDeque<String>()
@@ -70,7 +77,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.5.0",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.5.1",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -83,6 +90,8 @@ class MainActivity:Activity() {
         link=Link(this,{ msg->
             status.text=msg
             if(!link.ready){
+                clearRates()
+                scanReport=""
                 readings.clear()
                 values.values.forEach { it.text="—" }
                 graphs.forEach { it.invalidate() }
@@ -108,6 +117,8 @@ class MainActivity:Activity() {
         page=tab
         body.removeAllViews()
         nav.removeAllViews()
+        rates.clear()
+        rateViews.clear()
         values.clear()
         graphs.clear()
         scroll.scrollTo(0,0)
@@ -163,6 +174,7 @@ class MainActivity:Activity() {
                                 val p=Catalog[id]
                                 v.visibility=if((p.cmd+" "+p.title+" "+p.help).contains(q,true)) View.VISIBLE else View.GONE
                             }
+                            clearRates()
                             link.priority=cards.filterValues { it.visibility==View.VISIBLE }.keys.toList()
                         }
                     })
@@ -171,10 +183,17 @@ class MainActivity:Activity() {
             2->{
                 body.put(label("Сравнение",23,Color.WHITE,true))
                 body.put(label(if(plots.isEmpty()) "Нет числовых параметров" else if(!link.ready && !demo) "Журнал последнего сеанса" else "На этой вкладке опрашиваются только выбранные датчики. Нажмите на название для замены."))
+                if(plots.isNotEmpty() && ids.count { Catalog[it].numeric }>1){
+                    body.put(action(if(plots.size>1) "Ускорить · только первый график" else "Добавить второй график"){
+                        plots=if(plots.size>1) plots.take(1) else plots+ids.first { Catalog[it].numeric && it !in plots }
+                        render(2)
+                    })
+                }
                 plots.forEachIndexed { i,id->
                     body.put(panelBox().apply {
                         put(action(Catalog[id].title+"  ▾"){choose(i)})
                         put(valueView(id))
+                        put(rateView(id))
                         val chart=chart(id)
                         graphs.add(chart)
                         put(chart,height=dp(116))
@@ -185,7 +204,7 @@ class MainActivity:Activity() {
             3->{
                 body.put(label("Ошибки · OBD-II и UDS",24,Color.WHITE,true))
                 body.put(action("Читать ошибки",true){requestFaults()})
-                body.put(action("Описания из VCDS"){importLabels()})
+                body.put(action("Импорт и сравнение с VCDS"){importLabels()})
                 body.put(label("UDS · двигатель 01, если доступен. Сброс выполняется только через OBD-II.",12))
                 body.put(action("Пропуски · цилиндры 1–4"){diagnose(Task.MISFIRE)})
                 body.put(box(true).apply{
@@ -215,6 +234,7 @@ class MainActivity:Activity() {
         val p=Catalog[id]
         put(label((if(full) p.cmd+"   /   " else "")+p.title,14,green))
         put(valueView(id))
+        if(p.numeric) put(rateView(id))
         isFocusable=true
         setOnClickListener {
             val r=readings[id]
@@ -479,11 +499,14 @@ class MainActivity:Activity() {
             showReport(d)
         } else if(!link.ready) faults.text="Подключите адаптер"
         else if(link.request(task)){
+            clearRates()
+            if(task==Task.CODES || task==Task.CLEAR || task==Task.CONFIRMED_CLEAR) scanReport=""
             busy=true
             faults.text=if(task==Task.CLEAR) "Проверка условий сброса…" else "Чтение…"
         }
     }
 
+    private var scanReport=""
     private fun importLabels(){
         val prefs=getSharedPreferences("engineLabels",MODE_PRIVATE)
         val input=EditText(this).apply {
@@ -493,17 +516,28 @@ class MainActivity:Activity() {
             filters=arrayOf(android.text.InputFilter.LengthFilter(250000))
         }
         android.app.AlertDialog.Builder(this).setTitle("VCDS · двигатель 01")
-            .setMessage("Сохранено описаний · "+prefs.all.size+"\nЛокально сохраняются только пары код — описание. После импорта прочитайте ошибки ещё раз.")
+            .setMessage("Сохранено описаний · "+prefs.all.size+"\nЛокально сохраняются только пары код — описание. Для сравнения сначала прочитайте ошибки на машине, затем вставьте свежий отчёт.")
             .setView(input).setNegativeButton("Отмена",null)
             .setNeutralButton("Забыть описания"){_,_->prefs.edit().clear().apply()}
-            .setPositiveButton("Добавить"){_,_->
+            .setPositiveButton("Импорт"){_,_->
                 val labels=vcdsLabels(input.text.toString())
                 if(labels.isEmpty()) toast("Не найдены строки с номером, описанием и кодом на следующей строке")
                 else {
                     val edit=prefs.edit()
                     labels.forEach { (k,v)->edit.putString(k,v) }
                     edit.apply()
-                    toast("Обработано описаний · "+labels.size)
+                    if(scanReport.isEmpty() || demo) toast("Обработано описаний · "+labels.size)
+                    else {
+                        faults.text=withLabels(scanReport)
+                        val message=label(compareFaults(labels,scanReport),15,Color.WHITE).apply {
+                            setPadding(dp(20),dp(12),dp(20),dp(12))
+                            setBackgroundColor(ink)
+                            setTextIsSelectable(true)
+                        }
+                        android.app.AlertDialog.Builder(this).setTitle("Сравнение · двигатель 01")
+                            .setView(ScrollView(this).apply { addView(message) })
+                            .setPositiveButton("Закрыть",null).show()
+                    }
                 }
             }.show()
     }
@@ -522,6 +556,7 @@ class MainActivity:Activity() {
     private fun showReport(d:Diagnostic){
         busy=false
         lastLog=d.log()
+        if(!demo && (d.task==Task.CODES || d.sentClear)) scanReport=d.report()
         if(d.extraConfirmation){
             faults.text=d.report()+"\nОжидание подтверждения"
             android.app.AlertDialog.Builder(this).setTitle("Повторное подтверждение")
@@ -566,6 +601,15 @@ class MainActivity:Activity() {
     }
 
     private fun record(id:Int,r:Reading){
+        rateViews[id]?.let { view->
+            if(r.value==null){
+                rates.remove(id)
+                view.text="Частота · —"
+            } else {
+                val hz=rates.getOrPut(id){Rate()}.sample(SystemClock.elapsedRealtime())
+                view.text=if(hz==null) "Частота · …" else String.format(Locale.US,"%.2f Гц",hz)
+            }
+        }
         readings[id]=r
         if(id==16) peak=max(peak,r.value ?: 0.0)
         values[id]?.text=r.display
@@ -590,6 +634,7 @@ class MainActivity:Activity() {
         link.close("Нет связи")
         if(clear || demo){
             rows.clear()
+            scanReport=""
             lastLog=""
             ecuVin=""
             original=""
