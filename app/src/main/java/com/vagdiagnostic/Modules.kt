@@ -63,16 +63,24 @@ class ModuleScan(val targets:List<Module>){
         pending.addAll(listOf("ATCRA","ATSH7DF"))
     }
     fun accept(cmd:String,raw:String){
-        val answer=raw.trim().uppercase()
+        val answer=raw.uppercase().lines().map { it.trim().replace(" ","") }
+            .filter { it.isNotEmpty() && it!=cmd }.singleOrNull().orEmpty()
         if(cmd=="ATDPN"){
             if(answer in listOf("6","A6")) start()
             else reports.add("Для сканирования нужен CAN 11 бит / 500 кбит/с")
             return
         }
         if(restoring){
-            if(answer!="OK") restoreFailed=true
+            if(cmd=="ATCRA" && answer!="OK"){
+                pending.addFirst("ATAR")
+                return
+            }
+            if(answer!="OK"){
+                restoreFailed=true
+                reports.add("ScanX не подтвердил "+cmd)
+            }
             if(pending.isEmpty()){
-                if(restoreFailed) reports.add("Не удалось восстановить настройки адаптера. Переподключите ScanX.")
+                if(restoreFailed) reports.add("Опрос блоков приостановлен для восстановления OBD-II.")
                 else if(!failed && index+1<targets.size){
                     index++
                     restoring=false

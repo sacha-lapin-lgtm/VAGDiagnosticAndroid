@@ -34,7 +34,7 @@ class ModulesTest {
     }
     @Test fun adapterFailure(){
         val d=Diagnostic(Task.MODULES,listOf(Module.ABS,Module.DSG))
-        val sent=runScan(d){ if(it=="ATCRA77D" || it=="ATCRA") "?" else "OK" }
+        val sent=runScan(d){ if(it=="ATCRA77D" || it=="ATCRA" || it=="ATAR") "?" else "OK" }
         assertTrue(sent.all { it.startsWith("AT") })
         assertTrue(d.restoreFailed)
         assertEquals("ATSH7DF",sent.last())

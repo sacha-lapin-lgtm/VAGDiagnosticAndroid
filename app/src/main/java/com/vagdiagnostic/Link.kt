@@ -39,7 +39,42 @@ class Link(private val host:Activity, val state:(String)->Unit,
     fun abortClear(){
         if((job?.task==Task.CLEAR || job?.task==Task.CONFIRMED_CLEAR) && !job!!.sentClear) close("Операция прервана. Проверьте коды.")
     }
-    private val timeout=Runnable { close("Нет ответа. Проверьте зажигание и ScanX") }
+    private var recovery:Recovery?=null
+    private var retryAllowed=false
+    val canRetry get()=retryAllowed
+    private val timeout=Runnable { handleTimeout() }
+
+    private fun handleTimeout(){
+        if(!writing && (recovery!=null || (running && job?.scan!=null))){
+            job?.recordRecovery(active,"Тайм-аут")
+            finishRecovery(false,"Тайм-аут "+active)
+        } else close("Нет ответа. Проверьте зажигание и ScanX")
+    }
+    private fun beginRecovery(reset:Boolean){
+        retryAllowed=false
+        recovery=Recovery(reset)
+        running=false
+        state(if(reset) "Повторная настройка ScanX…" else "Проверка связи с двигателем…")
+    }
+    fun retryEngine():Boolean{
+        if(!retryAllowed || gatt==null || tx==null || writing || active.isNotEmpty()) return false
+        beginRecovery(true)
+        advance()
+        return true
+    }
+    private fun finishRecovery(ok:Boolean,reason:String){
+        val completed=job
+        job=null
+        running=false
+        active=""
+        command=""
+        recovery=null
+        ready=ok
+        retryAllowed=!ok
+        completed?.let { trouble(it) }
+        state(if(ok) "●  ЭБУ · "+ids.size+" PID · опрос возобновлён"
+              else "ScanX подключён · "+reason+". На главной нажмите «Вернуть связь с ЭБУ».")
+    }
 
     fun close(reason:String) {
         h.removeCallbacksAndMessages(null)
@@ -47,6 +82,8 @@ class Link(private val host:Activity, val state:(String)->Unit,
         scan=null
         runCatching { gatt?.close() }
         gatt=null
+        recovery=null
+        retryAllowed=false
         writing=false
         deferred=false
         tx=null
@@ -111,7 +148,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
             if(s!=0) close("Ошибка подписки · $s")
             else {
                 state("Проверка ELM327 и ЭБУ…")
-                queue.addAll(listOf("ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0","0100"))
+                queue.addAll(elmStartup)
                 next()
             }
         }
@@ -151,7 +188,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
     }
 
     fun request(task:Task,targets:List<Module> = emptyList()):Boolean{
-        if(!ready || job!=null) return false
+        if(!ready || job!=null || recovery!=null) return false
         job=Diagnostic(task,targets)
         started=SystemClock.elapsedRealtime()
         command=job!!.next()!!
@@ -161,6 +198,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
     private fun next(){
         val out=tx ?: return
         active=when {
+            recovery!=null->checkNotNull(recovery?.next())
             queue.isNotEmpty()->queue.removeFirst()
             job!=null->{
                 if(command=="04" && (SystemClock.elapsedRealtime()-started>5000 || !host.hasWindowFocus()))
@@ -195,16 +233,25 @@ class Link(private val host:Activity, val state:(String)->Unit,
             !running && ready && active.startsWith("01")->5L
             else->100L
         }
-        if(running){
+        val repair=recovery
+        if(repair!=null){
+            job?.recordRecovery(active,raw)
+            repair.accept(active,raw)
+            if(repair.failure.isNotEmpty()) return finishRecovery(false,repair.failure)
+            if(repair.ok) finishRecovery(true,"")
+            else if(active=="0100") state("Повторная настройка ScanX…")
+        } else if(running){
             val current=checkNotNull(job)
             current.accept(active,raw)
             running=false
             command=current.next().orEmpty()
             if(command.isEmpty()){
-                job=null
-                if(current.scan!=null) state("Сканирование завершено · "+ids.size+" PID")
-                trouble(current)
-                if(current.restoreFailed) return close("Переподключите ScanX · адрес не восстановлен")
+                if(current.restoreFailed || current.scan!=null || active=="ATSH7DF"){
+                    beginRecovery(current.restoreFailed)
+                } else {
+                    job=null
+                    trouble(current)
+                }
             }
         } else when(active){
             "ATZ"->Unit

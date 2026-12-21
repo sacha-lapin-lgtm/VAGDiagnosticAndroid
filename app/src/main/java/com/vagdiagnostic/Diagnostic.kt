@@ -112,6 +112,9 @@ class Diagnostic(val task:Task,targets:List<Module> = emptyList()){
     }
     fun next()=scan?.next() ?: pending.removeFirstOrNull()
     fun report()=scan?.report() ?: results.joinToString("\n\n").ifBlank { "ЭБУ не вернул данные" }
+    fun recordRecovery(cmd:String,raw:String){
+        trace.add("OBD · "+cmd+" → "+raw.trim().lines().joinToString(" / "))
+    }
     fun log()=trace.joinToString("\n")
     fun accept(cmd:String,raw:String){
         trace.add(cmd+"  →  "+raw.trim().lines().joinToString(" / "))

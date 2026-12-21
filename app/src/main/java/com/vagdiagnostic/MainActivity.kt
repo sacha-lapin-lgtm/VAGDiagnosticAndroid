@@ -38,6 +38,7 @@ class MainActivity:Activity() {
     private lateinit var body:LinearLayout
     private lateinit var nav:LinearLayout
     private lateinit var scroll:ScrollView
+    private var retryShown=false
     private var page=0
     private var demo=false
     private var csv=""
@@ -78,7 +79,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.8.0",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.8.1",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -100,6 +101,7 @@ class MainActivity:Activity() {
                 if(busy) faults.text="Связь прервана. Проверьте коды повторно."
                 busy=false
             }
+            if(page==0 && retryShown!=link.canRetry) render(0)
         },::discover,::record,::showReport)
         render(0)
     }
@@ -171,6 +173,8 @@ class MainActivity:Activity() {
                     put(action(if(demo) "Выйти" else "Демо"){if(demo) reset() else startDemo()},1f)
                     put(action("Стоп"){reset()},1f)
                 })
+                retryShown=link.canRetry
+                if(link.canRetry) body.put(action("Вернуть связь с ЭБУ",true){link.retryEngine()})
                 body.put(action("ДМРВ   →   Мощность, л.с."){converter()})
                 val tiles=if(ids.isEmpty()) home else (home.filter { it in ids }+ids.filter { Catalog[it].numeric }).distinct().take(6)
                 link.priority=tiles
@@ -266,10 +270,13 @@ class MainActivity:Activity() {
                 body.put(action("Сбросить OBD-II"){confirmClear()}.apply {setTextColor(0xffff9487.toInt())})
                 (faults.parent as? ViewGroup)?.removeView(faults)
                 body.put(faults)
-                body.put(label("Пропуски · результаты самопроверки ЭБУ за цикл. HEX · значение / минимум / максимум без пересчёта.",12))
                 body.put(action("Ответы ЭБУ"){
                     android.app.AlertDialog.Builder(this).setTitle("Последний запрос")
-                        .setMessage(lastLog.ifEmpty { "Нет данных" }).setPositiveButton("Закрыть",null).show()
+                        .setMessage(lastLog.ifEmpty { "Нет данных" })
+                        .setNeutralButton("Копировать"){_,_->
+                            getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(
+                                android.content.ClipData.newPlainText("Ответы ЭБУ",lastLog))
+                        }.setPositiveButton("Закрыть",null).show()
                 })
             }
         }
