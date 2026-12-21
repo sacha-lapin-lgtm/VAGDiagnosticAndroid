@@ -3,7 +3,7 @@ package com.vagdiagnostic
 private val flags=listOf("тест не пройден","сбой в этом цикле","ожидающая","подтверждена",
     "тест не завершён после сброса","сбой после сброса","тест не завершён в этом цикле","запрос индикатора")
 private val hexLine=Regex("[0-9A-F]+")
-private fun udsPacket(raw:String):String? {
+internal fun udsPacket(raw:String):String? {
     val rows=raw.uppercase().lines().map { it.replace(" ","").trim('>','\t') }.filter { it.isNotBlank() }
     if(rows.size==1) return rows.first().takeIf { hexLine.matches(it) && it.length%2==0 }
     val len=rows.firstOrNull()?.takeIf { it.length==3 && hexLine.matches(it) }?.toInt(16) ?: return null

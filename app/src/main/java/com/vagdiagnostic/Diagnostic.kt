@@ -1,6 +1,6 @@
 package com.vagdiagnostic
 
-enum class Task { CODES, MISFIRE, TESTS, FREEZE, INFO, VAG, CLEAR, CONFIRMED_CLEAR }
+enum class Task { MODULES, CODES, MISFIRE, TESTS, FREEZE, INFO, VAG, CLEAR, CONFIRMED_CLEAR }
 
 private fun linesOf(raw:String)=raw.uppercase().lines().map {
     it.replace(" ","").trim('>','\t')
@@ -46,7 +46,9 @@ fun monitor(mid:Int,raw:String):String {
 }
 
 // One transaction at a time. A reset is never retried, including after disconnect.
-class Diagnostic(val task:Task){
+class Diagnostic(val task:Task,targets:List<Module> = emptyList()){
+    val scan=if(task==Task.MODULES) ModuleScan(targets) else null
+    fun engineCoding()=Coding(Module.ENGINE,part,revision,coding)
     private var part=""
     private var revision=""
     private var calibration=""
@@ -98,6 +100,7 @@ class Diagnostic(val task:Task){
         private set
     init {
         when(task){
+            Task.MODULES->Unit
             Task.CODES->pending.addAll(dtcs+"ATDPN")
             Task.MISFIRE->pending.addAll(listOf("06A2","06A3","06A4","06A5"))
             Task.TESTS->pending.add("0600")
@@ -107,11 +110,16 @@ class Diagnostic(val task:Task){
             Task.CLEAR,Task.CONFIRMED_CLEAR->pending.add("010D")
         }
     }
-    fun next()=pending.removeFirstOrNull()
-    fun report()=results.joinToString("\n\n").ifBlank { "ЭБУ не вернул данные" }
+    fun next()=scan?.next() ?: pending.removeFirstOrNull()
+    fun report()=scan?.report() ?: results.joinToString("\n\n").ifBlank { "ЭБУ не вернул данные" }
     fun log()=trace.joinToString("\n")
     fun accept(cmd:String,raw:String){
         trace.add(cmd+"  →  "+raw.trim().lines().joinToString(" / "))
+        if(scan!=null){
+            scan.accept(cmd,raw)
+            restoreFailed=scan.restoreFailed
+            return
+        }
         when(cmd){
             "ATDPN"->if(linesOf(raw).singleOrNull() in listOf("6","A6")){
                 pending.add("ATSH7E0")

@@ -150,9 +150,9 @@ class Link(private val host:Activity, val state:(String)->Unit,
         close("Профиль BLE не поддерживается")
     }
 
-    fun request(task:Task):Boolean{
+    fun request(task:Task,targets:List<Module> = emptyList()):Boolean{
         if(!ready || job!=null) return false
-        job=Diagnostic(task)
+        job=Diagnostic(task,targets)
         started=SystemClock.elapsedRealtime()
         command=job!!.next()!!
         return true
@@ -165,6 +165,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
             job!=null->{
                 if(command=="04" && (SystemClock.elapsedRealtime()-started>5000 || !host.hasWindowFocus()))
                     return close("Сброс отменён · повторите проверку")
+                if(command=="ATDPN" || command.startsWith("ATSH") && command!="ATSH7DF") job?.scan?.let { state(it.progress) }
                 running=true
                 command
             }
@@ -201,6 +202,7 @@ class Link(private val host:Activity, val state:(String)->Unit,
             command=current.next().orEmpty()
             if(command.isEmpty()){
                 job=null
+                if(current.scan!=null) state("Сканирование завершено · "+ids.size+" PID")
                 trouble(current)
                 if(current.restoreFailed) return close("Переподключите ScanX · адрес не восстановлен")
             }

@@ -78,7 +78,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.7.1",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.8.0",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -91,6 +91,7 @@ class MainActivity:Activity() {
         link=Link(this,{ msg->
             status.text=msg
             if(!link.ready){
+                codingCache.clear()
                 clearRates()
                 scanReport=""
                 readings.clear()
@@ -256,11 +257,13 @@ class MainActivity:Activity() {
                     put(action("Стоп-кадр"){diagnose(Task.FREEZE)},1f)
                     put(action("Данные ЭБУ"){diagnose(Task.INFO)},1f)
                 })
+                body.put(action("Блоки · сканирование UDS",true){moduleMenu()})
+                body.put(label("Чтение номера, ПО, кодировки и ошибок. Для блоков KWP / TP 2.0 требуется другой транспорт. Очистка ниже относится только к OBD-II.",12))
                 body.put(action("01 · Идентификация и кодировка VAG"){diagnose(Task.VAG)})
                 body.put(action("Сверить VIN автомобиля"){profileVin()})
-                body.put(action("Редактор кодировки · локально"){editor()})
+                body.put(action("Кодировки и функции"){codingMenu()})
                 body.put(action("Все доступные тесты · Mode 06"){diagnose(Task.TESTS)})
-                body.put(action("Сбросить ошибки"){confirmClear()}.apply {setTextColor(0xffff9487.toInt())})
+                body.put(action("Сбросить OBD-II"){confirmClear()}.apply {setTextColor(0xffff9487.toInt())})
                 (faults.parent as? ViewGroup)?.removeView(faults)
                 body.put(faults)
                 body.put(label("Пропуски · результаты самопроверки ЭБУ за цикл. HEX · значение / минимум / максимум без пересчёта.",12))
@@ -397,60 +400,148 @@ class MainActivity:Activity() {
         expected==ecuVin->"VIN совпадает"
         else->"Внимание · VIN отличается"
     }
-    private var original=""
-    private var identityText=""
-    private fun editor(){
-        if(original.isEmpty()) return toast("Сначала прочитайте кодировку двигателя")
-        val key=if(demo) "demo" else "engine"
+    private val codingCache=linkedMapOf<Module,Coding>()
+    private fun moduleMenu(){
+        if(busy) return toast("Дождитесь окончания чтения")
+        loopBox?.isChecked=false
+        val list=Module.values().toList()
+        android.app.AlertDialog.Builder(this).setTitle("Диагностика UDS · только чтение")
+            .setItems((listOf("Опросить все · "+list.size)+list.map { it.nameLine }).toTypedArray()){_,i->
+                diagnose(Task.MODULES,if(i==0) list else listOf(list[i-1]))
+            }.setNegativeButton("Отмена",null).show()
+    }
+
+    private fun codingMenu(){
+        loopBox?.isChecked=false
+        val list=codingCache.values.toList()
+        val options=listOf("Справка · функции по байтам","Вставить Auto-Scan VCDS","Открыть строку HEX вручную")+
+            list.map { "Прочитано · "+it.title }
+        android.app.AlertDialog.Builder(this).setTitle("Длинная кодировка · локально")
+            .setItems(options.toTypedArray()){_,i->when(i){
+                0->{
+                    val info=referenceBits.entries.joinToString("\n\n"){ (module,map)->
+                        module.nameLine+"\n"+map.entries.joinToString("\n"){ (k,v)->"Байт "+k.substringBefore(".")+" · бит "+k.last()+" — "+v }
+                    }
+                    android.app.AlertDialog.Builder(this).setTitle("Примеры VAG · не проверены для 0040")
+                        .setMessage("Байты считаются с нуля слева. Бит 0 — крайний справа. Один параметр может занимать несколько бит. Примеры из VCDS-VAG.pdf для других конфигураций. Сверяйте номер блока и ПО. Для 09 варианты 16.1 и 16.2 взаимоисключающие.\n\n"+info)
+                        .setPositiveButton("Закрыть",null).show()
+                }
+                1->paste("Отчёт VCDS","Вставьте текст Auto-Scan с адресами и строками Coding"){ raw->
+                    val codes=readCoding(raw)
+                    if(codes.isEmpty()) toast("Подходящие длинные кодировки не найдены")
+                    else android.app.AlertDialog.Builder(this).setTitle("Из отчёта VCDS")
+                        .setItems(codes.map { it.title }.toTypedArray()){_,n->editor(codes[n],"VCDS")}.show()
+                }
+                2->android.app.AlertDialog.Builder(this).setTitle("Выберите блок")
+                    .setItems(Module.values().map { it.nameLine }.toTypedArray()){_,n->
+                        paste("Исходная кодировка","HEX без префикса, по два знака на байт"){ value->
+                            val hex=parseHex(value)
+                            if(hex==null) toast("Некорректная строка HEX")
+                            else editor(Coding(Module.values()[n],"","",hex),"Вручную")
+                        }
+                    }.show()
+                else->editor(list[i-3],if(demo) "ДЕМО" else "ScanX")
+            }}.setNegativeButton("Закрыть",null).show()
+    }
+    private fun paste(title:String,hintText:String,accept:(String)->Unit){
+        val input=EditText(this).apply { hint=hintText; maxLines=8 }
+        android.app.AlertDialog.Builder(this).setTitle(title).setView(input)
+            .setPositiveButton("Принять"){_,_->accept(input.text.toString())}
+            .setNegativeButton("Отмена",null).show()
+    }
+
+    private fun editor(source:Coding,origin:String){
+        val original=source.hex
+        val key=origin+"|"+source.key+"|"+original
         val prefs=getSharedPreferences("coding",MODE_PRIVATE)
-        val saved=if(prefs.getString(key+"Source","")==identityText) prefs.getString(key,"") ?: "" else ""
+        val saved=prefs.getString(key,"").orEmpty()
         val bytes=original.chunked(2).map { it.toInt(16) }.toMutableList()
         val form=panelBox()
-        val preview=label("",15,green,true)
+        val preview=label("",15,green,true).apply {setTextIsSelectable(true)}
         val bits=box()
         var pos=0
+        var labels=bitLabels(prefs.getString(key+"labels","").orEmpty(),bytes.size)
         fun hex()=bytes.joinToString(""){ it.hex() }
         fun refresh(){
-            val diff=bytes.indices.filter { original.substring(it*2,it*2+2)!=bytes[it].hex() }
+            val diff=bitChanges(original,hex())
             preview.text="Исходная\n"+original+"\nЧерновик\n"+hex()+"\n"+
-                diff.joinToString("\n"){ i->"Байт "+i+" · "+original.substring(i*2,i*2+2)+" → "+bytes[i].hex() }.ifEmpty{"Без изменений"}
+                diff.joinToString("\n"){ k->
+                    val i=k.substringBefore(".").toInt()
+                    val b=k.last().digitToInt()
+                    val value=bytes[i] shr b and 1
+                    "Байт $i · бит $b · "+(1-value)+" → "+value+"  "+labels[k].orEmpty()
+                }.ifEmpty{"Без изменений"}
         }
         fun drawBits(){
             bits.removeAllViews()
-            bits.put(label("Байт "+pos+" / "+bytes.lastIndex,17,Color.WHITE,true))
-            for(row in 0..1) bits.put(box(true).apply {
-                for(b in row*4..row*4+3) put(CheckBox(this@MainActivity).apply {
-                    text=b.toString()
-                    setTextColor(Color.WHITE)
-                    isChecked=(bytes[pos] and (1 shl b))!=0
+            val status=label("",16,Color.WHITE,true)
+            bits.put(status)
+            fun header(){
+                status.text="Байт $pos / "+bytes.lastIndex+"   ·   "+bytes[pos].hex()+"   ·   "+bytes[pos].toString(2).padStart(8,'0')
+            }
+            header()
+            for(b in 0..7){
+                val k="$pos.$b"
+                val mask=1 shl b
+                bits.put(CheckBox(this).apply {
+                    text="$b   ·   0x"+mask.hex()+"   "+(labels[k] ?: "Назначение не подтверждено")
+                    setTextColor(if(k in labels) green else Color.WHITE)
+                    isChecked=bytes[pos] and mask!=0
                     setOnCheckedChangeListener { _,checked->
-                        val mask=1 shl b
                         bytes[pos]=if(checked) bytes[pos] or mask else bytes[pos] and mask.inv()
+                        header()
                         refresh()
                     }
-                },1f)
-            })
+                })
+            }
             refresh()
         }
-        form.put(label("Биты 0–7 · галочка означает 1. Назначения для этой версии ПО не проверены. Изменения хранятся только на телефоне."))
+        form.put(label(origin+" · "+source.title,15,green,true))
+        form.put(label("Галочка = 1. Биты 7…0 в двоичной строке. Изменения только в телефоне. Подписи из вашего файла не проверяются автоматически.",13))
         form.put(box(true).apply{
-            put(action("‹ Назад"){if(pos>0){pos--;drawBits()}},1f)
-            put(action("Далее ›"){if(pos<bytes.lastIndex){pos++;drawBits()}},1f)
+            put(action("‹"){if(pos>0){pos--;drawBits()}},1f)
+            put(action("Байт…"){
+                android.app.AlertDialog.Builder(this@MainActivity).setTitle("Перейти к байту")
+                    .setItems(bytes.indices.map { "$it · "+bytes[it].hex() }.toTypedArray()){_,i->pos=i;drawBits()}.show()
+            },2f)
+            put(action("›"){if(pos<bytes.lastIndex){pos++;drawBits()}},1f)
         })
         form.put(bits)
         form.put(preview)
         fun applyHex(s:String){
-            s.chunked(2).forEachIndexed { i,v->bytes[i]=v.toInt(16) }
+            val clean=parseHex(s)
+            if(clean==null || clean.length!=original.length) return toast("Нужно байтов · "+bytes.size)
+            clean.chunked(2).forEachIndexed { i,v->bytes[i]=v.toInt(16) }
             drawBits()
         }
-        if(saved.isNotEmpty() && saved.length==original.length) form.put(action("Загрузить черновик"){applyHex(saved)})
+        form.put(action("Сравнить с другой кодировкой"){
+            paste("Заменить черновик","HEX той же длины",::applyHex)
+        })
+        form.put(action("Вставить подписи битов"){
+            paste("Подписи для этого блока","По строке на бит, например 6.0=Название или LC,06,0,Название"){ raw->
+                val map=bitLabels(raw,bytes.size)
+                if(map.isEmpty()) toast("Нет корректных строк")
+                else {
+                    labels=map
+                    prefs.edit().putString(key+"labels",map.entries.joinToString("\n"){ it.key+"="+it.value }).apply()
+                    drawBits()
+                    toast("Загружено подписей · "+labels.size)
+                }
+            }
+        })
+        form.put(action("Убрать подписи"){labels=emptyMap();prefs.edit().remove(key+"labels").apply();drawBits()})
+        if(saved.isNotEmpty()) form.put(action("Загрузить черновик"){applyHex(saved)})
         form.put(action("Вернуть оригинал"){applyHex(original)})
         form.put(action("Сохранить черновик",true){
-            prefs.edit().putString(key+"Source",identityText).putString(key,hex()).apply()
+            prefs.edit().putString(key,hex()).putString(key+"original",original).apply()
             toast("Сохранено локально")
         })
+        form.put(action("Копировать HEX черновика"){
+            getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Черновик "+source.module.addr,hex()))
+            toast("Черновик скопирован")
+        })
         drawBits()
-        android.app.AlertDialog.Builder(this).setTitle(if(demo) "ДЕМО · Редактор" else "Кодировка · 01")
+        android.app.AlertDialog.Builder(this).setTitle("Кодировка · "+source.module.addr)
             .setView(ScrollView(this).apply {addView(form)}).setNegativeButton("Закрыть",null).show()
     }
 
@@ -506,11 +597,11 @@ class MainActivity:Activity() {
     }
 
     private fun requestFaults()=diagnose(Task.CODES)
-    private fun diagnose(task:Task){
+    private fun diagnose(task:Task,targets:List<Module> = emptyList()){
         if(task!=Task.MISFIRE) loopBox?.isChecked=false
         if(busy) return toast("Дождитесь завершения запроса")
         if(demo){
-            val d=Diagnostic(task)
+            val d=Diagnostic(task,targets)
             if(task==Task.CLEAR) demoClear=true
             while(true){
                 val cmd=d.next() ?: break
@@ -519,7 +610,7 @@ class MainActivity:Activity() {
                     "ATSH7E0","ATSH7DF"->"OK"
                     "22F187"->"62F18733543039303731313546"
                     "22F189"->"62F18930303430"
-                    "220600"->"6206000010200401"
+                    "220600"->"6206000203000C24070160"
                     "010C"->"410C0000"
                     "010D"->"410D00"
                     "04"->"44"
@@ -538,13 +629,14 @@ class MainActivity:Activity() {
                     "021000"->"421000BC"
                     "090A"->"490A0143444142"
                     "0904"->"4904013354303930373131354630303430"
-                    else->"NO DATA"
+                    else->if(cmd.startsWith("AT")) "OK" else "NO DATA"
                 }
-                d.accept(cmd,raw)
+                val synthetic=if(task==Task.MODULES && cmd=="22F187") "62F18744454D4F" else raw
+                d.accept(cmd,synthetic)
             }
             showReport(d)
         } else if(!link.ready) faults.text="Подключите адаптер"
-        else if(link.request(task)){
+        else if(link.request(task,targets)){
             clearRates()
             if(task==Task.CODES || task==Task.CLEAR || task==Task.CONFIRMED_CLEAR) scanReport=""
             busy=true
@@ -704,9 +796,15 @@ class MainActivity:Activity() {
                 .setPositiveButton("Отправить запрос"){_,_->diagnose(Task.CONFIRMED_CLEAR)}.show()
             return
         }
+        d.scan?.let { scan->
+            scan.targets.forEach { codingCache.remove(it) }
+            scan.codes.forEach { codingCache[it.module]=it }
+            faults.text=(if(demo) "ДЕМО · синтетические ответы\n" else "")+d.report()
+            return
+        }
         if(d.task==Task.VAG){
-            original=d.coding
-            identityText=d.report()
+            codingCache.remove(Module.ENGINE)
+            if(d.coding.isNotEmpty()) codingCache[Module.ENGINE]=d.engineCoding()
         }
         val profile=d.profile()
         faults.text=(if(demo) "ДЕМО · пример ответа\n" else "")+
@@ -777,8 +875,7 @@ class MainActivity:Activity() {
             scanReport=""
             lastLog=""
             ecuVin=""
-            original=""
-            identityText=""
+            codingCache.clear()
             peak=0.0
             demoClear=false
             data.clear()
