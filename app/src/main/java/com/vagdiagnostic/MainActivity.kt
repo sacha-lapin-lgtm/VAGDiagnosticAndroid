@@ -73,11 +73,12 @@ class MainActivity:Activity() {
 
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
+        Thread { DtcBook.get("P0300") }.start()
         val root=box()
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.6.0",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.7.0",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -235,6 +236,7 @@ class MainActivity:Activity() {
             3->{
                 body.put(label("Ошибки · OBD-II и UDS",24,Color.WHITE,true))
                 body.put(action("Читать ошибки",true){requestFaults()})
+                body.put(action("Справочник ошибок VAG и OBD-II"){openBook()})
                 body.put(action("Импорт и сравнение с VCDS"){importLabels()})
                 body.put(label("UDS · двигатель 01, если доступен. Сброс выполняется только через OBD-II.",12))
                 body.put(action("Пропуски · цилиндры 1–4"){diagnose(Task.MISFIRE)})
@@ -551,6 +553,88 @@ class MainActivity:Activity() {
     }
 
     private var scanReport=""
+    private fun openBook(){
+        loopBox?.isChecked=false
+        val content=box().apply { setBackgroundColor(ink); setPadding(dp(14),dp(10),dp(14),0) }
+        val input=EditText(this).apply {
+            hint="P0299, 16683, G85, наддув"
+            setTextColor(Color.WHITE)
+            setHintTextColor(muted)
+            setSingleLine()
+            filters=arrayOf(android.text.InputFilter.LengthFilter(80))
+        }
+        val only=CheckBox(this).apply { text="Только VAG и коды с номером VAG";setTextColor(green) }
+        val summary=label("",13)
+        val results=ListView(this)
+        content.put(input)
+        content.put(only)
+        content.put(summary)
+        content.addView(results,LinearLayout.LayoutParams(-1,0,1f))
+        var matches=emptyList<FaultEntry>()
+        val adapter=object:BaseAdapter(){
+            override fun getCount()=matches.size
+            override fun getItem(position:Int)=matches[position]
+            override fun getItemId(position:Int)=position.toLong()
+            override fun getView(position:Int,convertView:View?,parent:ViewGroup):View{
+                val item=getItem(position)
+                val cell=convertView as? TextView ?: label("",15,Color.WHITE).apply {
+                    setPadding(dp(4),dp(12),dp(4),dp(12))
+                }
+                cell.text=item.numbers+"   ·   "+item.family+"\n"+item.title
+                return cell
+            }
+        }
+        results.adapter=adapter
+        results.setOnItemClickListener { _,_,index,_->
+            val entry=matches[index]
+            val extra=getSharedPreferences("engineLabels",MODE_PRIVATE).getString(entry.code,null)
+            val note=if(extra==null) "" else "\n\nИз вашего отчёта VCDS · "+extra
+            val details=label(entry.title+note+"\n\nСверьте блок и подкод. Числовые номера относятся к отчётам VAG. Не вводите сюда сырые байты UDS.",16,Color.WHITE).apply {
+                setTextIsSelectable(true)
+                setBackgroundColor(ink)
+                setPadding(dp(20),dp(18),dp(20),dp(18))
+            }
+            android.app.AlertDialog.Builder(this).setTitle(entry.numbers)
+                .setView(ScrollView(this).apply { addView(details) })
+                .setPositiveButton("Закрыть",null).show()
+        }
+        val refresh=Runnable {
+            matches=DtcBook.search(input.text.toString(),only.isChecked)
+            summary.text="Найдено "+matches.size+" из "+DtcBook.entries.size+" · офлайн"
+            adapter.notifyDataSetChanged()
+            results.setSelection(0)
+        }
+        input.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun afterTextChanged(s:android.text.Editable?){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                input.removeCallbacks(refresh)
+                input.postDelayed(refresh,150)
+            }
+        })
+        only.setOnCheckedChangeListener { _,_-> refresh.run() }
+        val dialog=android.app.Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val sources=action("Источники"){}
+        content.put(box(true).apply {
+            put(sources,1f)
+            put(action("Закрыть",true){dialog.dismiss()},1f)
+        })
+        dialog.setContentView(content)
+        dialog.setOnDismissListener { input.removeCallbacks(refresh) }
+        dialog.show()
+        dialog.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        sources.setOnClickListener {
+            android.app.AlertDialog.Builder(this).setTitle("Справочник")
+                .setMessage(DtcBook.resource("notice.txt").use { it.readText() })
+                .setPositiveButton("Закрыть",null).show()
+        }
+        refresh.run()
+    }
+
     private fun importLabels(){
         val prefs=getSharedPreferences("engineLabels",MODE_PRIVATE)
         val input=EditText(this).apply {
@@ -593,7 +677,7 @@ class MainActivity:Activity() {
         return report.lines().joinToString("\n"){ line->
             val code=pattern.find(line)?.groupValues?.get(1)
             val label=code?.let { labels[it] }
-            if(label==null) line else line.substringBefore(" · ")+" · VCDS · "+label
+            if(label==null) line else line+"\nVCDS · "+label
         }
     }
 

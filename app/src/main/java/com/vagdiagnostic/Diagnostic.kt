@@ -10,25 +10,7 @@ private fun packets(raw:String)=linesOf(raw).filter {
     it.length%2==0 && it.matches(Regex("[A-F0-9]+"))
 }+longFrames(raw)
 
-fun faultName(code:String):String=when(code){
-    "P0300"->"Случайные или множественные пропуски воспламенения"
-    "P0171"->"Бедная смесь · ряд 1"
-    "P0172"->"Богатая смесь · ряд 1"
-    "P0101"->"Сигнал ДМРВ вне диапазона"
-    "P0299"->"Недостаточный наддув (VAG 16683)"
-    "P0234"->"Избыточный наддув"
-    "P0087"->"Низкое давление в топливной рампе"
-    "P0420"->"Низкая эффективность катализатора · ряд 1"
-    "P0016"->"Рассогласование коленвала и распредвала"
-    "P0507"->"Завышенные обороты холостого хода"
-    "P130A"->"VAG · отключение цилиндров"
-    else->when{
-        code.matches(Regex("P030[1-4]"))->"Пропуски воспламенения · цилиндр "+code.last()
-        code.matches(Regex("P035[1-4]"))->"Цепь катушки "+code.last()
-        code.matches(Regex("P020[1-4]"))->"Цепь форсунки "+code.last()
-        else->extraFault(code)
-    }
-}
+fun faultName(code:String):String=DtcBook.get(code)?.text ?: "Нет точного описания · сверьте с VCDS"
 
 fun readDtc(header:String,raw:String):List<String>?{
     val replies=packets(raw)
