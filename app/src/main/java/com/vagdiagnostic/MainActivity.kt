@@ -77,7 +77,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.5.1",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.6.0",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -113,7 +113,35 @@ class MainActivity:Activity() {
         background=shape(panel)
         setPadding(dp(10),dp(8),dp(10),dp(8))
     }
+    private var loopBox:CheckBox?=null
+    private val repeatMisfire=object:Runnable {
+        override fun run(){
+            if(loopBox?.isChecked!=true || page!=3) return
+            if(!demo && !link.ready){ loopBox?.isChecked=false; return }
+            if(!busy) diagnose(Task.MISFIRE)
+            timer.postDelayed(this,2000)
+        }
+    }
+    private fun engineDialog(){
+        val edit=EditText(this).apply {
+            minLines=3
+            maxLines=6
+            hint="Вставьте CSV с заголовком Group A:"
+            filters=arrayOf(android.text.InputFilter.LengthFilter(250000))
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Журнал VCDS · CDAB")
+            .setMessage("Только классический формат с четырьмя полями. Проверьте столбцы перед разбором.\n020 · коррекции цилиндров 1–4, °\n091 · поля 3/4, фазы впуска, задание и факт, °\n115 · поля 3/4, задание и факт, мбар\nДо 250 000 символов.")
+            .setView(edit).setNegativeButton("Отмена",null)
+            .setPositiveButton("Разобрать"){_,_->
+                val report=engineLog(edit.text.toString())
+                android.app.AlertDialog.Builder(this).setTitle("Из журнала VCDS")
+                    .setMessage(report).setPositiveButton("Закрыть",null).show()
+            }.show()
+    }
+
     private fun render(tab:Int){
+        loopBox?.isChecked=false
+        loopBox=null
         page=tab
         body.removeAllViews()
         nav.removeAllViews()
@@ -133,6 +161,7 @@ class MainActivity:Activity() {
                     put(label("1.8 TSI   /   CDAB     •     DSG",13,green))
                     put(label("Профиль ЭБУ   ·   3T0 907 115 F   /   0040",13))
                     put(label("3T   /   2014     •     4 цилиндра",12))
+                    put(Superb(this@MainActivity),height=dp(92))
                     put(instrument(true),height=dp(52))
                 })
                 body.put(box(true).apply {
@@ -151,6 +180,8 @@ class MainActivity:Activity() {
                 body.put(label("Перед новым подключением или демо сохраните журнал. Новый сеанс очищает данные.",12))
             }
             1->{
+                body.put(action("Журнал двигателя VCDS · 020 / 091 / 115"){engineDialog()})
+                if(112 in ids) body.put(action("Наддув · задание и факт"){plots=listOf(112);render(2)})
                 body.put(action("Пропуски по цилиндрам"){render(3); diagnose(Task.MISFIRE)})
                 if(12 in ids) body.put(instrument(false),height=dp(164))
                 body.put(label("Параметры  /  "+ids.size,21,Color.WHITE,true))
@@ -207,6 +238,18 @@ class MainActivity:Activity() {
                 body.put(action("Импорт и сравнение с VCDS"){importLabels()})
                 body.put(label("UDS · двигатель 01, если доступен. Сброс выполняется только через OBD-II.",12))
                 body.put(action("Пропуски · цилиндры 1–4"){diagnose(Task.MISFIRE)})
+                body.put(CheckBox(this).apply {
+                    text="Повторять Mode 06 · пауза 2 с"
+                    setTextColor(green)
+                    loopBox=this
+                    setOnCheckedChangeListener { _,enabled->
+                        timer.removeCallbacks(repeatMisfire)
+                        if(enabled){
+                            if(!demo && !link.ready){ isChecked=false; toast("Подключите адаптер") }
+                            else timer.post(repeatMisfire)
+                        }
+                    }
+                })
                 body.put(box(true).apply{
                     put(action("Стоп-кадр"){diagnose(Task.FREEZE)},1f)
                     put(action("Данные ЭБУ"){diagnose(Task.INFO)},1f)
@@ -462,6 +505,7 @@ class MainActivity:Activity() {
 
     private fun requestFaults()=diagnose(Task.CODES)
     private fun diagnose(task:Task){
+        if(task!=Task.MISFIRE) loopBox?.isChecked=false
         if(busy) return toast("Дождитесь завершения запроса")
         if(demo){
             val d=Diagnostic(task)
@@ -585,6 +629,7 @@ class MainActivity:Activity() {
     }
 
     private fun confirmClear(){
+        loopBox?.isChecked=false
         if(!demo && !link.ready) return toast("Подключите адаптер")
         if(busy) return toast("Дождитесь завершения запроса")
         android.app.AlertDialog.Builder(this)
@@ -596,6 +641,7 @@ class MainActivity:Activity() {
     }
 
     override fun onPause(){
+        loopBox?.isChecked=false
         if(::link.isInitialized) link.abortClear()
         super.onPause()
     }
@@ -654,7 +700,7 @@ class MainActivity:Activity() {
         reset(true)
         demo=true
         status.text="ДЕМО  ·  Синтетические данные"
-        val samples=mapOf(1 to "81070000",14 to "8C",31 to "0350",33 to "000A",46 to "20",49 to "013D",51 to "64",60 to "19A0",67 to "0027",69 to "05",70 to "40",73 to "26",76 to "14",89 to "01FE",90 to "00",94 to "0010",97 to "8D",98 to "89",99 to "00FA",3 to "0200",4 to "30",5 to "84",7 to "86",11 to "23",13 to "00",
+        val samples=mapOf(112 to "030C800F000000000000",1 to "81070000",14 to "8C",31 to "0350",33 to "000A",46 to "20",49 to "013D",51 to "64",60 to "19A0",67 to "0027",69 to "05",70 to "40",73 to "26",76 to "14",89 to "01FE",90 to "00",94 to "0010",97 to "8D",98 to "89",99 to "00FA",3 to "0200",4 to "30",5 to "84",7 to "86",11 to "23",13 to "00",
             15 to "45",17 to "20",35 to "01F4",47 to "93",66 to "36B0",68 to "8000",92 to "7F")
         discover((samples.keys+listOf(6,12,16)).sorted())
         timer.post(object:Runnable{
