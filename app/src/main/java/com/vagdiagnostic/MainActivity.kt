@@ -78,7 +78,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.7.0",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.7.1",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -567,6 +567,16 @@ class MainActivity:Activity() {
         val summary=label("",13)
         val results=ListView(this)
         content.put(input)
+        val recent=Regex("""(?m)^([PCBU][0-3][0-9A-F]{3})\b""").findAll(scanReport)
+            .map { it.groupValues[1] }.distinct().toList()
+        if(recent.isNotEmpty()){
+            val chips=box(true)
+            recent.forEach { code->
+                val chip=action(code){ input.setText(code); input.setSelection(code.length) }
+                chips.addView(chip,LinearLayout.LayoutParams(dp(88),dp(48)).apply { marginEnd=dp(6) })
+            }
+            content.put(HorizontalScrollView(this).apply { addView(chips) })
+        }
         content.put(only)
         content.put(summary)
         content.addView(results,LinearLayout.LayoutParams(-1,0,1f))

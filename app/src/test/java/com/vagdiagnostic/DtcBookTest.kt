@@ -10,7 +10,7 @@ class DtcBookTest {
         assertEquals(rows.size,rows.distinctBy { it.code }.size)
         assertTrue(rows.all { it.code.matches(Regex("([PCBU][0-3][0-9A-F]{3}|[0-9]{5})")) && it.title.isNotBlank() })
         assertTrue(rows.count { it.family=="VW" }>=528)
-        assertTrue(rows.filter { it.family=="VW" }.all { Regex("[А-Яа-я]").containsMatchIn(it.title) })
+        assertTrue(DtcBook.search("",true).all { Regex("[А-Яа-я]").containsMatchIn(it.title) })
         assertTrue(DtcBook.resource("notice.txt").use { it.readText() }.contains("MIT License"))
     }
     @Test fun lookup(){

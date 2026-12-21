@@ -830,12 +830,12 @@ P0010	OBD		Цепь привода фаз впуска, ряд 1
 P0011	OBD	16395 000017	Фазы впуска · чрезмерное опережение, ряд 1
 P0012	OBD	16396 000018	Фазы впуска · чрезмерное запаздывание, ряд 1
 P0013	OBD		B Camshaft Position Actuator A Control Circuit/Open Bank 1
-P0014	OBD	16398 000020	B Camshaft Position - Timing Over-Advanced or System Performance Bank 1
+P0014	OBD	16398 000020	Чрезмерное опережение фаз выпуска · ряд 1
 P0015	OBD		B Camshaft Position - Timing Over-Retarded Bank 1
 P0016	OBD	16400 000022	Рассогласование коленвала и распредвала
 P0017	OBD		Crankshaft Position - Camshaft Position Correlation Bank 1 Sensor B
-P0018	OBD	16402 000024	Crankshaft Position - Camshaft Position Correlation Bank 2 Sensor A
-P0019	OBD	16403 000025	Crankshaft Position - Camshaft Position Correlation Bank 2 Sensor B
+P0018	OBD	16402 000024	Рассогласование коленвала и распредвала A · ряд 2
+P0019	OBD	16403 000025	Рассогласование коленвала и распредвала B · ряд 2
 P001A	OBD		A Camshaft Profile Actuator A Control Circuit/Open Bank 1
 P001B	OBD		A Camshaft Profile Actuator A Control Circuit Low Bank 1
 P001C	OBD		A Camshaft Profile Actuator A Control Circuit High Bank 1
@@ -843,10 +843,10 @@ P001D	OBD		A Camshaft Profile Actuator A Control Circuit/Open Bank 2
 P001E	OBD		A Camshaft Profile Actuator A Control Circuit Low Bank 2
 P001F	OBD		A Camshaft Profile Actuator A Control Circuit High Bank 2
 P0020	OBD		A Camshaft Position Actuator A Control Circuit/Open Bank 2
-P0021	OBD	16405 000033	A Camshaft Position - Timing Over-Advanced or System Performance Bank 2
+P0021	OBD	16405 000033	Чрезмерное опережение фаз впуска · ряд 2
 P0022	OBD		A Camshaft Position - Timing Over-Retarded Bank 2
 P0023	OBD		B Camshaft Position Actuator A Control Circuit/Open Bank 2
-P0024	OBD	16408 000036	B Camshaft Position - Timing Over-Advanced or System Performance Bank 2
+P0024	OBD	16408 000036	Чрезмерное опережение фаз выпуска · ряд 2
 P0025	OBD		B Camshaft Position - Timing Over-Retarded Bank 2
 P0026	OBD		Intake Valve Control Solenoid Circuit Range/Performance Bank 1
 P0027	OBD		Exhaust Valve Control Solenoid Circuit Range/Performance Bank 1
@@ -858,13 +858,13 @@ P002C	OBD		B Camshaft Profile Actuator A Control Circuit High Bank 1
 P002D	OBD		B Camshaft Profile Actuator A Control Circuit/Open Bank 2
 P002E	OBD		B Camshaft Profile Actuator A Control Circuit Low Bank 2
 P002F	OBD		B Camshaft Profile Actuator A Control Circuit High Bank 2
-P0030	OBD	16414 000048	HO2S Heater Control Circuit Bank 1 Sensor 1
+P0030	OBD	16414 000048	Цепь подогрева лямбда-зонда 1 · ряд 1
 P0031	OBD		HO2S Heater Control Circuit Low Bank 1 Sensor 1
 P0032	OBD		HO2S Heater Control Circuit High Bank 1 Sensor 1
 P0033	OBD		Turbocharger/Supercharger Bypass Valve A Control Circuit
 P0034	OBD		Turbocharger/Supercharger Bypass Valve A Control Circuit Low
 P0035	OBD		Turbocharger/Supercharger Bypass Valve A Control Circuit High
-P0036	OBD	16420 000054	HO2S Heater Control Circuit Bank 1 Sensor 2
+P0036	OBD	16420 000054	Цепь подогрева лямбда-зонда 2 · ряд 1
 P0037	OBD		HO2S Heater Control Circuit Low Bank 1 Sensor 2
 P0038	OBD		HO2S Heater Control Circuit High Bank 1 Sensor 2
 P0039	OBD		Turbocharger/Supercharger Bypass Valve A Control Circuit Range/Performance
@@ -914,7 +914,7 @@ P0064	OBD		HO2S Heater Control Circuit High Bank 2 Sensor 3
 P0065	OBD		Air Assisted Injector Control Range/Performance
 P0066	OBD		Air Assisted Injector Control Circuit Low
 P0067	OBD		Air Assisted Injector Control Circuit High
-P0068	OBD	16452 000104	MAP/MAF - Throttle Position Correlation
+P0068	OBD	16452 000104	Несоответствие показаний расхода воздуха, давления и положения дросселя
 P0069	OBD		Manifold Absolute Pressure - Barometric Pressure Correlation
 P006A	OBD		MAP - Mass or Volume Air Flow Correlation Bank 1
 P006B	OBD		MAP - Exhaust Pressure Correlation
@@ -1070,12 +1070,12 @@ P0100	OBD	16484 000256	Цепь расходомера воздуха
 P0101	OBD	16485 000257	ДМРВ · сигнал вне допустимого диапазона
 P0102	OBD	16486 000258	Расходомер · низкий сигнал
 P0103	OBD	16487 000259	Расходомер · высокий сигнал
-P0104	OBD	16488 000260	Mass or Volume Air Flow Sensor A Circuit Intermittent
+P0104	OBD	16488 000260	ДМРВ · прерывистый сигнал
 P0105	OBD		Manifold Absolute Pressure/Barometric Pressure Sensor Circuit
 P0106	OBD	16490 000262	Датчик давления во впуске · диапазон сигнала
-P0107	OBD	16491	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Low
-P0108	OBD	16492	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit High
-P0109	OBD	16493	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Intermittent
+P0107	OBD	16491	Датчик давления во впуске · низкий сигнал
+P0108	OBD	16492	Датчик давления во впуске · высокий сигнал
+P0109	OBD	16493	Датчик давления во впуске · прерывистый сигнал
 P010A	OBD		Mass or Volume Air Flow Sensor B Circuit
 P010B	OBD		Mass or Volume Air Flow Sensor B Circuit Range/Performance
 P010C	OBD		Mass or Volume Air Flow Sensor B Circuit Low
@@ -1084,28 +1084,28 @@ P010E	OBD		Mass or Volume Air Flow Sensor B Circuit Intermittent/Erratic
 P010F	OBD		Mass or Volume Air Flow Sensor A/B Correlation
 P0110	OBD		Intake Air Temperature Sensor 1 Circuit Bank 1
 P0111	OBD		Intake Air Temperature Sensor 1 Circuit Range/Performance Bank 1
-P0112	OBD	16496 000274	Intake Air Temperature Sensor 1 Circuit Low Bank 1
-P0113	OBD	16497 000275	Intake Air Temperature Sensor 1 Circuit High Bank 1
+P0112	OBD	16496 000274	Температура воздуха на впуске · низкий сигнал
+P0113	OBD	16497 000275	Температура воздуха на впуске · высокий сигнал
 P0114	OBD		Intake Air Temperature Sensor 1 Circuit Intermittent Bank 1
 P0115	OBD		Engine Coolant Temperature Sensor 1 Circuit
 P0116	OBD	16500 000278	Датчик температуры ОЖ · диапазон сигнала
-P0117	OBD	16501	Engine Coolant Temperature Sensor 1 Circuit Low
-P0118	OBD	16502 000280	Engine Coolant Temperature Sensor 1 Circuit High
-P0119	OBD	16503	Engine Coolant Temperature Sensor 1 Circuit Intermittent/Erratic
+P0117	OBD	16501	Датчик температуры ОЖ · низкий сигнал
+P0118	OBD	16502 000280	Датчик температуры ОЖ · высокий сигнал
+P0119	OBD	16503	Датчик температуры ОЖ · прерывистый сигнал
 P011A	OBD		Engine Coolant Temperature Sensor 1/2 Correlation
 P011B	OBD		Engine Coolant Temperature/Intake Air Temperature Correlation
 P011C	OBD		Charge Air Cooler Temperature/Intake Air Temperature Correlation Bank 1
 P011D	OBD		Charge Air Cooler Temperature/Intake Air Temperature Correlation Bank 2
 P011E	OBD		Engine Coolant Temperature 1 / Ambient Air Temperature Correlation
 P011F	OBD		Engine Coolant Temperature 2 / Ambient Air Temperature Correlation
-P0120	OBD	16504 000288	Throttle/Pedal Position Sensor/Switch A Circuit
+P0120	OBD	16504 000288	Цепь датчика положения дросселя или педали A
 P0121	OBD		Throttle/Pedal Position Sensor/Switch A Circuit Range/Performance
 P0122	OBD		Throttle/Pedal Position Sensor/Switch A Circuit Low
-P0123	OBD	16507 000291	Throttle/Pedal Position Sensor/Switch A Circuit High
+P0123	OBD	16507 000291	Датчик положения дросселя или педали A · высокий сигнал
 P0124	OBD		Throttle/Pedal Position Sensor/Switch A Circuit Intermittent
-P0125	OBD	16509	Insufficient Coolant Temperature for Closed Loop Fuel Control
+P0125	OBD	16509	Недостаточная температура ОЖ для замкнутого регулирования смеси
 P0126	OBD		Insufficient Coolant Temperature for Stable Operation
-P0127	OBD	16511	Intake Air Temperature Too High
+P0127	OBD	16511	Завышенная температура воздуха на впуске
 P0128	OBD		Температура ОЖ ниже порога термостата
 P0129	OBD		Barometric Pressure Too Low
 P012A	OBD		Turbocharger/Supercharger Inlet Pressure Sensor A Circuit
@@ -1115,10 +1115,10 @@ P012D	OBD		Turbocharger/Supercharger Inlet Pressure Sensor A Circuit High
 P012E	OBD		Turbocharger/Supercharger Inlet Pressure Sensor A Circuit Intermittent/Erratic
 P012F	OBD		Engine Coolant Temperature / Engine Oil Temperature Correlation
 P0130	OBD	16514 000304	Цепь первого лямбда-зонда, ряд 1
-P0131	OBD	16515 000305	O2 Sensor Circuit Low Voltage Bank 1 Sensor 1
+P0131	OBD	16515 000305	Лямбда-зонд 1 · ряд 1 · низкое напряжение
 P0132	OBD		O2 Sensor Circuit High Voltage Bank 1 Sensor 1
 P0133	OBD		O2 Sensor Circuit Slow Response Bank 1 Sensor 1
-P0134	OBD	16518 000308	O2 Sensor Circuit No Activity Detected Bank 1 Sensor 1
+P0134	OBD	16518 000308	Лямбда-зонд 1 · ряд 1 · нет активности
 P0135	OBD		O2 Sensor Heater Circuit Bank 1 Sensor 1
 P0136	OBD		Цепь второго лямбда-зонда, ряд 1
 P0137	OBD		O2 Sensor Circuit Low Voltage Bank 1 Sensor 2
@@ -1130,8 +1130,8 @@ P013C	OBD		O2 Sensor Slow Response - Rich to Lean Bank 2 Sensor 2
 P013D	OBD		O2 Sensor Slow Response - Lean to Rich Bank 2 Sensor 2
 P013E	OBD		O2 Sensor Delayed Response - Rich to Lean Bank 1 Sensor 2
 P013F	OBD		O2 Sensor Delayed Response - Lean to Rich Bank 1 Sensor 2
-P0140	OBD	16524 000320	O2 Sensor Circuit No Activity Detected Bank 1 Sensor 2
-P0141	OBD	16525 000321	O2 Sensor Heater Circuit Bank 1 Sensor 2
+P0140	OBD	16524 000320	Лямбда-зонд 2 · ряд 1 · нет активности
+P0141	OBD	16525 000321	Подогрев лямбда-зонда 2 · ряд 1
 P0142	OBD		O2 Sensor Circuit Bank 1 Sensor 3
 P0143	OBD		O2 Sensor Circuit Low Voltage Bank 1 Sensor 3
 P0144	OBD		O2 Sensor Circuit High Voltage Bank 1 Sensor 3
@@ -1146,11 +1146,11 @@ P014C	OBD		O2 Sensor Slow Response - Rich to Lean Bank 1 Sensor 1
 P014D	OBD		O2 Sensor Slow Response - Lean to Rich Bank 1 Sensor 1
 P014E	OBD		O2 Sensor Slow Response - Rich to Lean Bank 2 Sensor 1
 P014F	OBD		O2 Sensor Slow Response - Lean to Rich Bank 2 Sensor 1
-P0150	OBD	16534	O2 Sensor Circuit Bank 2 Sensor 1
+P0150	OBD	16534	Цепь лямбда-зонда 1 · ряд 2
 P0151	OBD		O2 Sensor Circuit Low Voltage Bank 2 Sensor 1
 P0152	OBD		O2 Sensor Circuit High Voltage Bank 2 Sensor 1
 P0153	OBD		O2 Sensor Circuit Slow Response Bank 2 Sensor 1
-P0154	OBD	16538 000340	O2 Sensor Circuit No Activity Detected Bank 2 Sensor 1
+P0154	OBD	16538 000340	Лямбда-зонд 1 · ряд 2 · нет активности
 P0155	OBD		O2 Sensor Heater Circuit Bank 2 Sensor 1
 P0156	OBD		O2 Sensor Circuit Bank 2 Sensor 2
 P0157	OBD		O2 Sensor Circuit Low Voltage Bank 2 Sensor 2
@@ -1162,7 +1162,7 @@ P015C	OBD		O2 Sensor Delayed Response - Rich to Lean Bank 2 Sensor 1
 P015D	OBD		O2 Sensor Delayed Response - Lean to Rich Bank 2 Sensor 1
 P015E	OBD		Excessive Time to Enter Closed Loop Fuel Timing Control
 P015F	OBD		Excessive Time to Enter Closed Loop Cylinder Balance Control
-P0160	OBD	16544	O2 Sensor Circuit No Activity Detected Bank 2 Sensor 2
+P0160	OBD	16544	Лямбда-зонд 2 · ряд 2 · нет активности
 P0161	OBD		O2 Sensor Heater Circuit Bank 2 Sensor 2
 P0162	OBD		O2 Sensor Circuit Bank 2 Sensor 3
 P0163	OBD		O2 Sensor Circuit Low Voltage Bank 2 Sensor 3
@@ -1182,10 +1182,10 @@ P0170	OBD		Fuel Trim Bank 1
 P0171	OBD	16555 000369	Бедная смесь · ряд 1
 P0172	OBD	16556 000370	Богатая смесь · ряд 1
 P0173	OBD		Fuel Trim Bank 2
-P0174	OBD	16558	System Too Lean Bank 2
-P0175	OBD	16559	System Too Rich Bank 2
+P0174	OBD	16558	Бедная смесь · ряд 2
+P0175	OBD	16559	Богатая смесь · ряд 2
 P0176	OBD		Fuel Composition Sensor Circuit
-P0177	OBD	16561 000375	Fuel Composition Sensor Circuit Range/Performance
+P0177	OBD	16561 000375	Датчик состава топлива · выход за диапазон
 P0178	OBD		Fuel Composition Sensor Circuit Low
 P0179	OBD		Fuel Composition Sensor Circuit High
 P017A	OBD		Cylinder Head Temperature Sensor A Circuit
@@ -1194,27 +1194,27 @@ P017C	OBD		Cylinder Head Temperature Sensor A Circuit Low
 P017D	OBD		Cylinder Head Temperature Sensor A Circuit High
 P017E	OBD		Cylinder Head Temperature Sensor A Circuit Intermittent/Erratic
 P017F	OBD		EVAP System Leak Detection Pump Module Air Filter Restricted
-P0180	OBD	16564	Fuel Temperature Sensor A Circuit
-P0181	OBD	16565 000385	Fuel Temperature Sensor A Circuit Range/Performance
-P0182	OBD	16566	Fuel Temperature Sensor A Circuit Low
-P0183	OBD	16567 000387	Fuel Temperature Sensor A Circuit High
-P0184	OBD	16568	Fuel Temperature Sensor A Circuit Intermittent
-P0185	OBD	16569	Fuel Temperature Sensor B Circuit
-P0186	OBD	16570	Fuel Temperature Sensor B Circuit Range/Performance
-P0187	OBD	16571	Fuel Temperature Sensor B Circuit Low
-P0188	OBD	16572	Fuel Temperature Sensor B Circuit High
-P0189	OBD	16573	Fuel Temperature Sensor B Circuit Intermittent
+P0180	OBD	16564	Датчик температуры топлива A · цепь
+P0181	OBD	16565 000385	Датчик температуры топлива A · выход за диапазон
+P0182	OBD	16566	Датчик температуры топлива A · низкий сигнал
+P0183	OBD	16567 000387	Датчик температуры топлива A · высокий сигнал
+P0184	OBD	16568	Датчик температуры топлива A · прерывистый сигнал
+P0185	OBD	16569	Датчик температуры топлива B · цепь
+P0186	OBD	16570	Датчик температуры топлива B · выход за диапазон
+P0187	OBD	16571	Датчик температуры топлива B · низкий сигнал
+P0188	OBD	16572	Датчик температуры топлива B · высокий сигнал
+P0189	OBD	16573	Датчик температуры топлива B · прерывистый сигнал
 P018A	OBD		Fuel Pressure Sensor B Circuit
 P018B	OBD		Fuel Pressure Sensor B Circuit Range/Performance
 P018C	OBD		Fuel Pressure Sensor B Circuit Low
 P018D	OBD		Fuel Pressure Sensor B Circuit High
 P018E	OBD		Fuel Pressure Sensor B Circuit Intermittent/Erratic
 P018F	OBD		Fuel System Over Pressure Relief Valve Frequent Activation
-P0190	OBD	16574	Fuel Rail Pressure Sensor Circuit Bank 1
-P0191	OBD	16575 000401	Датчик давления в рампе · диапазон сигнала
-P0192	OBD	16576	Fuel Rail Pressure Sensor Circuit Low Bank 1
-P0193	OBD	16577	Fuel Rail Pressure Sensor Circuit High Bank 1
-P0194	OBD	16578	Fuel Rail Pressure Sensor Circuit Intermittent/Erratic Bank 1
+P0190	OBD	16574	Датчик давления топлива в рампе · цепь
+P0191	OBD	16575 000401	Датчик давления топлива в рампе · выход за диапазон
+P0192	OBD	16576	Датчик давления топлива в рампе · низкий сигнал
+P0193	OBD	16577	Датчик давления топлива в рампе · высокий сигнал
+P0194	OBD	16578	Датчик давления топлива в рампе · прерывистый сигнал
 P0195	OBD		Engine Oil Temperature Sensor A Circuit
 P0196	OBD		Engine Oil Temperature Sensor A Range/Performance
 P0197	OBD		Engine Oil Temperature Sensor A Circuit Low
@@ -1344,8 +1344,8 @@ P0212	OBD		Cylinder 12 Injector A Circuit
 P0213	OBD		Cold Start Injector 1
 P0214	OBD		Cold Start Injector 2
 P0215	OBD		Engine Shutoff Solenoid
-P0216	OBD	16600 000534	Injector/Injection Timing Control Circuit
-P0217	OBD	16601	Engine Coolant Over Temperature Condition
+P0216	OBD	16600 000534	Цепь управления моментом впрыска
+P0217	OBD	16601	Перегрев двигателя
 P0218	OBD		Transmission Fluid Temperature Sensor A Over Temperature Condition
 P0219	OBD		Engine Overspeed Condition
 P021A	OBD		Cylinder 7 Injection Timing
@@ -1355,12 +1355,12 @@ P021D	OBD		Cylinder 10 Injection Timing
 P021E	OBD		Cylinder 11 Injection Timing
 P021F	OBD		Cylinder 12 Injection Timing
 P0220	OBD		Throttle/Pedal Position Sensor/Switch B Circuit
-P0221	OBD	16605 000545	Throttle/Pedal Position Sensor/Switch B Circuit Range/Performance
-P0222	OBD	16606 000546	Throttle/Pedal Position Sensor/Switch B Circuit Low
+P0221	OBD	16605 000545	Датчик положения педали или дросселя B · выход за диапазон
+P0222	OBD	16606 000546	Датчик положения педали или дросселя B · низкий сигнал
 P0223	OBD		Throttle/Pedal Position Sensor/Switch B Circuit High
 P0224	OBD		Throttle/Pedal Position Sensor/Switch B Circuit Intermittent
 P0225	OBD		Throttle/Pedal Position Sensor/Switch C Circuit
-P0226	OBD	16610	Throttle/Pedal Position Sensor/Switch C Circuit Range/Performance
+P0226	OBD	16610	Датчик положения педали или дросселя C · выход за диапазон
 P0227	OBD		Throttle/Pedal Position Sensor/Switch C Circuit Low
 P0228	OBD		Throttle/Pedal Position Sensor/Switch C Circuit High
 P0229	OBD		Throttle/Pedal Position Sensor/Switch C Circuit Intermittent
@@ -1370,16 +1370,16 @@ P022C	OBD		Charge Air Cooler Bypass Control A Circuit High
 P022D	OBD		Charge Air Cooler Bypass Control B Circuit /Open
 P022E	OBD		Charge Air Cooler Bypass Control B Circuit Low
 P022F	OBD		Charge Air Cooler Bypass Control B Circuit High
-P0230	OBD	16614	Fuel Pump Primary Circuit
+P0230	OBD	16614	Первичная цепь топливного насоса
 P0231	OBD		Fuel Pump Secondary Circuit Low
 P0232	OBD		Fuel Pump Secondary Circuit High
 P0233	OBD		Fuel Pump Secondary Circuit Intermittent
 P0234	OBD	16618 000564	Избыточное давление наддува
-P0235	OBD	16619 000565	Turbocharger/Supercharger Boost Sensor A Circuit
-P0236	OBD	16620 000566	Turbocharger/Supercharger Boost Sensor A Circuit Range/Performance
-P0237	OBD	16621 000567	Turbocharger/Supercharger Boost Sensor A Circuit Low
-P0238	OBD	16622 000568	Turbocharger/Supercharger Boost Sensor A Circuit High
-P0239	OBD		Turbocharger/Supercharger Boost Sensor B Circuit
+P0235	OBD	16619 000565	Датчик наддува A · цепь
+P0236	OBD	16620 000566	Датчик наддува A · выход за диапазон
+P0237	OBD	16621 000567	Датчик наддува A · низкий сигнал
+P0238	OBD	16622 000568	Датчик наддува A · высокий сигнал
+P0239	OBD		Датчик наддува A · прерывистый сигнал
 P023A	OBD		Charge Air Cooler Coolant Pump A Control Circuit/Open
 P023B	OBD		Charge Air Cooler Coolant Pump A Control Circuit Low
 P023C	OBD		Charge Air Cooler Coolant Pump A Control Circuit High
@@ -1391,7 +1391,7 @@ P0241	OBD		Turbocharger/Supercharger Boost Sensor B Circuit Low
 P0242	OBD		Turbocharger/Supercharger Boost Sensor B Circuit High
 P0243	OBD		Turbocharger/Supercharger Wastegate Actuator A
 P0244	OBD		Turbocharger/Supercharger Wastegate Actuator A Range/Performance
-P0245	OBD	16629 000581	Turbocharger/Supercharger Wastegate Actuator A Low
+P0245	OBD	16629 000581	Клапан управления перепускной заслонкой турбины A · низкий сигнал
 P0246	OBD		Turbocharger/Supercharger Wastegate Actuator A High
 P0247	OBD		Turbocharger/Supercharger Wastegate Actuator B
 P0248	OBD		Turbocharger/Supercharger Wastegate Actuator B Range/Performance
@@ -1474,7 +1474,7 @@ P0294	OBD		Cylinder 12 Injector A Circuit Low
 P0295	OBD		Cylinder 12 Injector A Circuit High
 P0296	OBD		Cylinder 12 Contribution/Balance
 P0297	OBD		Vehicle Overspeed Condition
-P0298	OBD	16682	Engine Oil Over Temperature
+P0298	OBD	16682	Перегрев моторного масла
 P0299	OBD	16683 000665	Недостаточный наддув
 P029A	OBD		Cylinder 1 - Fuel Trim at Max Limit
 P029B	OBD		Cylinder 1 - Fuel Trim at Min Limit
@@ -1587,16 +1587,16 @@ P0305	OBD	16689 000773	Пропуски воспламенения · цилин
 P0306	OBD	16690 000774	Пропуски воспламенения · цилиндр 6
 P0307	OBD	16691 000775	Пропуски воспламенения · цилиндр 7
 P0308	OBD	16692 000776	Пропуски воспламенения · цилиндр 8
-P0309	OBD	16693 000777	Cylinder 9 Misfire Detected
+P0309	OBD	16693 000777	Пропуски воспламенения · цилиндр 9
 P030A	OBD		Ignition A Control Signal Circuit/Open
 P030B	OBD		Ignition A Control Signal Circuit Low
 P030C	OBD		Ignition A Control Signal Circuit High
 P030D	OBD		Ignition B Control Signal Circuit/Open
 P030E	OBD		Ignition B Control Signal Circuit Low
 P030F	OBD		Ignition B Control Signal Circuit High
-P0310	OBD	16694 000784	Cylinder 10 Misfire Detected
-P0311	OBD	16695 000785	Cylinder 11 Misfire Detected
-P0312	OBD	16696	Cylinder 12 Misfire Detected
+P0310	OBD	16694 000784	Пропуски воспламенения · цилиндр 10
+P0311	OBD	16695 000785	Пропуски воспламенения · цилиндр 11
+P0312	OBD	16696	Пропуски воспламенения · цилиндр 12
 P0313	OBD		Misfire Detected With Low Fuel
 P0314	OBD		Single Cylinder Misfire (Cylinder not Specified)
 P0315	OBD		Crankshaft Position System Variation Not Learned
@@ -1611,26 +1611,26 @@ P031D	OBD		Ignition D Control Signal Circuit/Open
 P031E	OBD		Ignition D Control Signal Circuit Low
 P031F	OBD		Ignition D Control Signal Circuit High
 P0320	OBD		Ignition/Distributor Engine Speed Input Circuit
-P0321	OBD	16705 000801	Ignition/Distributor Engine Speed Input Circuit Range/Performance
-P0322	OBD	16706 000802	Ignition/Distributor Engine Speed Input Circuit No Signal
+P0321	OBD	16705 000801	Вход оборотов двигателя · выход за диапазон
+P0322	OBD	16706 000802	Нет входного сигнала оборотов двигателя
 P0323	OBD		Ignition/Distributor Engine Speed Input Circuit Intermittent
 P0324	OBD		Knock/Combustion Vibration Control System Error
-P0325	OBD	16709	Knock/Combustion Vibration Sensor A Circuit
-P0326	OBD	16710	Knock/Combustion Vibration Sensor A Circuit Range/Performance
+P0325	OBD	16709	Датчик детонации 1 · цепь
+P0326	OBD	16710	Датчик детонации 1 · выход за диапазон
 P0327	OBD	16711	Датчик детонации 1 · низкий сигнал
-P0328	OBD	16712 000808	Knock/Combustion Vibration Sensor A Circuit High
-P0329	OBD	16713	Knock/Combustion Vibration Sensor A Circuit Intermittent
+P0328	OBD	16712 000808	Датчик детонации 1 · высокий сигнал
+P0329	OBD	16713	Датчик детонации 1 · прерывистый сигнал
 P032A	OBD		Knock/Combustion Vibration Sensor C Circuit
 P032B	OBD		Knock/Combustion Vibration Sensor C Circuit Range/Performance
 P032C	OBD		Knock/Combustion Vibration Sensor C Circuit Low
 P032D	OBD		Knock/Combustion Vibration Sensor C Circuit High
 P032E	OBD		Knock/Combustion Vibration Sensor C Circuit Intermittent
 P032F	OBD		Combustion Engine Producing Insufficent Torque
-P0330	OBD	16714	Knock/Combustion Vibration Sensor B Circuit
-P0331	OBD	16715 000817	Knock/Combustion Vibration Sensor B Circuit Range/Performance
-P0332	OBD	16716	Knock/Combustion Vibration Sensor B Circuit Low
-P0333	OBD	16717 000819	Knock/Combustion Vibration Sensor B Circuit High
-P0334	OBD	16718 000820	Knock/Combustion Vibration Sensor B Circuit Intermittent
+P0330	OBD	16714	Датчик детонации 2 · цепь
+P0331	OBD	16715 000817	Датчик детонации 2 · выход за диапазон
+P0332	OBD	16716	Датчик детонации 2 · низкий сигнал
+P0333	OBD	16717 000819	Датчик детонации 2 · высокий сигнал
+P0334	OBD	16718 000820	Датчик детонации 2 · прерывистый сигнал
 P0335	OBD		Цепь датчика положения коленвала
 P0336	OBD		Crankshaft Position Sensor A Circuit Range/Performance
 P0337	OBD		Crankshaft Position Sensor A Circuit Low
@@ -1642,16 +1642,16 @@ P033C	OBD		Knock/Combustion Vibration Sensor D Circuit Low
 P033D	OBD		Knock/Combustion Vibration Sensor D Circuit High
 P033E	OBD		Knock/Combustion Vibration Sensor D Circuit Intermittent
 P033F	OBD		Crankshaft/Camshaft Loss Of Synchronization
-P0340	OBD	16724	Camshaft Position Sensor A Circuit Bank 1 or Single Sensor
-P0341	OBD	16725 000833	Датчик распредвала A · диапазон сигнала, ряд 1
-P0342	OBD	16726 000834	Camshaft Position Sensor A Circuit Low Bank 1 or Single Sensor
-P0343	OBD	16727 000835	Camshaft Position Sensor A Circuit High Bank 1 or Single Sensor
-P0344	OBD	16728	Camshaft Position Sensor A Circuit Intermittent Bank 1 or Single Sensor
-P0345	OBD	16729	Camshaft Position Sensor A Circuit Bank 2
-P0346	OBD	16730	Camshaft Position Sensor A Circuit Range/Performance Bank 2
-P0347	OBD	16731	Camshaft Position Sensor A Circuit Low Bank 2
-P0348	OBD	16732	Camshaft Position Sensor A Circuit High Bank 2
-P0349	OBD		Camshaft Position Sensor A Circuit Intermittent Bank 2
+P0340	OBD	16724	Датчик распредвала A, ряд 1 · цепь
+P0341	OBD	16725 000833	Датчик распредвала A, ряд 1 · выход за диапазон
+P0342	OBD	16726 000834	Датчик распредвала A, ряд 1 · низкий сигнал
+P0343	OBD	16727 000835	Датчик распредвала A, ряд 1 · высокий сигнал
+P0344	OBD	16728	Датчик распредвала A, ряд 1 · прерывистый сигнал
+P0345	OBD	16729	Датчик распредвала A, ряд 2 · цепь
+P0346	OBD	16730	Датчик распредвала A, ряд 2 · выход за диапазон
+P0347	OBD	16731	Датчик распредвала A, ряд 2 · низкий сигнал
+P0348	OBD	16732	Датчик распредвала A, ряд 2 · высокий сигнал
+P0349	OBD		Датчик распредвала A, ряд 2 · прерывистый сигнал
 P034A	OBD		Crankshaft Position Sensor - Crankshaft Start Position Incorrect
 P034B	OBD		Crankshaft Position Sensor - Crankshaft Direction Incorrect
 P034C	OBD		Ion Sense System Performance
@@ -1674,7 +1674,7 @@ P035F	OBD		Ignition F Control Signal Circuit High
 P0360	OBD		Ignition Coil J Primary Control Circuit/Open
 P0361	OBD		Ignition Coil K Primary Control Circuit/Open
 P0362	OBD		Ignition Coil L Primary Control Circuit/Open
-P0363	OBD	16747 000867	Misfire Detected - Fueling Disabled
+P0363	OBD	16747 000867	Пропуски воспламенения · отключена подача топлива
 P0364	OBD		DC/AC Converter Control Module Control Circuit Range/Performance
 P0365	OBD		Camshaft Position Sensor B Circuit Bank 1
 P0366	OBD		Camshaft Position Sensor B Circuit Range/Performance Bank 1
@@ -1831,15 +1831,15 @@ P03FC	OBD		Ignition K Control Signal Circuit High
 P03FD	OBD		Ignition L Control Signal Circuit/Open
 P03FE	OBD		Ignition L Control Signal Circuit Low
 P03FF	OBD		Ignition L Control Signal Circuit High
-P0400	OBD	16784 001024	EGR A Flow
-P0401	OBD	16785 001025	EGR A Flow Insufficient Detected
-P0402	OBD	16786 001026	EGR A Flow Excessive Detected
-P0403	OBD	16787 001027	EGR A Control Circuit/Open
+P0400	OBD	16784 001024	Рециркуляция отработавших газов EGR · поток
+P0401	OBD	16785 001025	EGR · недостаточный поток
+P0402	OBD	16786 001026	EGR · чрезмерный поток
+P0403	OBD	16787 001027	Цепь управления EGR
 P0404	OBD		EGR A Control Circuit Range/Performance
 P0405	OBD		EGR Sensor A Circuit Low
 P0406	OBD		EGR Sensor A Circuit High
-P0407	OBD	16791 001031	EGR Sensor B Circuit Low
-P0408	OBD	16792 001032	EGR Sensor B Circuit High
+P0407	OBD	16791 001031	Датчик EGR B · низкий сигнал
+P0408	OBD	16792 001032	Датчик EGR B · высокий сигнал
 P0409	OBD		EGR Sensor A Circuit
 P040A	OBD		EGR Temperature Sensor A Circuit
 P040B	OBD		EGR Temperature Sensor A Circuit Range/Performance
@@ -1848,7 +1848,7 @@ P040D	OBD		EGR Temperature Sensor A Circuit High
 P040E	OBD		EGR Temperature Sensor A Circuit Intermittent/Erratic
 P040F	OBD		EGR Temperature Sensor A/B Correlation
 P0410	OBD		AIR System A
-P0411	OBD	16795 001041	AIR System A Incorrect Flow Detected
+P0411	OBD	16795 001041	Неверный поток вторичного воздуха
 P0412	OBD		AIR System Switching Valve A Circuit
 P0413	OBD		AIR System Switching Valve A Circuit Open
 P0414	OBD		AIR System Switching Valve A Circuit Shorted
@@ -1864,8 +1864,8 @@ P041D	OBD		EGR Temperature Sensor B Circuit High
 P041E	OBD		EGR Temperature Sensor B Circuit Intermittent/Erratic
 P041F	OBD		AIR System Switching Valve A Circuit Low
 P0420	OBD	16804 001056	Эффективность катализатора ниже порога · ряд 1
-P0421	OBD	16805 001057	Catalyst 1 Efficiency Below Threshold Bank 1
-P0422	OBD	16806 001058	Catalyst 2 Efficiency Below Threshold Bank 1
+P0421	OBD	16805 001057	Снижение эффективности прогревочного катализатора · ряд 1
+P0422	OBD	16806 001058	Снижение эффективности основного катализатора · ряд 1
 P0423	OBD		Heated Catalyst Efficiency Below Threshold Bank 1
 P0424	OBD		Heated Catalyst Temperature Below Threshold Bank 1
 P0425	OBD		Catalyst Temperature Sensor Circuit Bank 1 Sensor 1
@@ -1879,9 +1879,9 @@ P042C	OBD		Catalyst Temperature Sensor Circuit Low Bank 1 Sensor 2
 P042D	OBD		Catalyst Temperature Sensor Circuit High Bank 1 Sensor 2
 P042E	OBD		EGR A Control Stuck Open
 P042F	OBD		EGR A Control Stuck Closed
-P0430	OBD	16814 001072	Catalyst System Efficiency Below Threshold Bank 2
-P0431	OBD	16815 001073	Catalyst 1 Efficiency Below Threshold Bank 2
-P0432	OBD	16816	Catalyst 2 Efficiency Below Threshold Bank 2
+P0430	OBD	16814 001072	Снижение эффективности катализатора · ряд 2
+P0431	OBD	16815 001073	Снижение эффективности прогревочного катализатора · ряд 2
+P0432	OBD	16816	Снижение эффективности основного катализатора · ряд 2
 P0433	OBD		Heated Catalyst Efficiency Below Threshold Bank 2
 P0434	OBD		Heated Catalyst Temperature Below Threshold Bank 2
 P0435	OBD		Catalyst Temperature Sensor Circuit Bank 2 Sensor 1
@@ -1895,11 +1895,11 @@ P043C	OBD		Catalyst Temperature Sensor Circuit Low Bank 2 Sensor 2
 P043D	OBD		Catalyst Temperature Sensor Circuit High Bank 2 Sensor 2
 P043E	OBD		EVAP System Leak Detection Reference Orifice Low Flow
 P043F	OBD		EVAP System Leak Detection Reference Orifice High Flow
-P0440	OBD	16824 001088	EVAP System
+P0440	OBD	16824 001088	Система улавливания паров топлива EVAP
 P0441	OBD	16825 001089	Неверный поток продувки адсорбера
-P0442	OBD	16826 001090	EVAP System Leak Detected (small leak)
+P0442	OBD	16826 001090	EVAP · небольшая утечка
 P0443	OBD		EVAP System Purge Control Valve A Circuit
-P0444	OBD	16828 001092	EVAP System Purge Control Valve A Circuit Open
+P0444	OBD	16828 001092	EVAP · обрыв цепи клапана продувки
 P0445	OBD		EVAP System Purge Control Valve A Circuit Shorted
 P0446	OBD		EVAP System Vent Control Circuit
 P0447	OBD		EVAP System Vent Control Circuit Open
@@ -1917,9 +1917,9 @@ P0452	OBD		EVAP System Pressure Sensor/Switch A Circuit Low
 P0453	OBD		EVAP System Pressure Sensor/Switch A Circuit High
 P0454	OBD		EVAP System Pressure Sensor/Switch A Circuit Intermittent
 P0455	OBD	16839 001109	Крупная утечка в системе улавливания паров топлива
-P0456	OBD	16840 001110	EVAP System Leak Detected (very small leak)
-P0457	OBD	16841 001111	EVAP System Leak Detected (fuel cap loose/off)
-P0458	OBD	16842 001112	EVAP System Purge Control Valve A Circuit Low
+P0456	OBD	16840 001110	EVAP · очень малая утечка
+P0457	OBD	16841 001111	EVAP · утечка в районе крышки бака
+P0458	OBD	16842 001112	EVAP · низкий сигнал управления продувкой
 P0459	OBD		EVAP System Purge Control Valve A Circuit High
 P045A	OBD		EGR B Control Circuit
 P045B	OBD		EGR B Control Circuit Range/Performance
@@ -1944,7 +1944,7 @@ P046D	OBD		EGR Sensor A Circuit Intermittent/Erratic
 P046E	OBD		EGR Sensor B Circuit Range/Performance
 P046F	OBD		EGR Sensor B Circuit Intermittent/Erratic
 P0470	OBD		Exhaust Pressure Sensor A Circuit
-P0471	OBD	16855 001137	Exhaust Pressure Sensor A Circuit Range/Performance
+P0471	OBD	16855 001137	Датчик давления выхлопных газов · выход за диапазон
 P0472	OBD		Exhaust Pressure Sensor A Circuit Low
 P0473	OBD		Exhaust Pressure Sensor A Circuit High
 P0474	OBD		Exhaust Pressure Sensor A Circuit Intermittent/Erratic
@@ -1959,8 +1959,8 @@ P047C	OBD		Exhaust Pressure Sensor B Circuit Low
 P047D	OBD		Exhaust Pressure Sensor B Circuit High
 P047E	OBD		Exhaust Pressure Sensor B Circuit Intermittent/Erratic
 P047F	OBD		Exhaust Pressure Control Valve A Stuck Open
-P0480	OBD	16864 001152	Fan 1 Control Circuit
-P0481	OBD	16865 001153	Fan 2 Control Circuit
+P0480	OBD	16864 001152	Цепь управления вентилятором 1
+P0481	OBD	16865 001153	Цепь управления вентилятором 2
 P0482	OBD		Fan 3 Control Circuit
 P0483	OBD		Fan Rationality Check
 P0484	OBD		Fan Circuit Current High
@@ -2088,7 +2088,7 @@ P04FD	OBD		EGR Actuator A Control Processor Performance
 P04FE	OBD		Catalyst Heater Circuit Performance Bank 1
 P04FF	OBD		Catalyst Heater Circuit Performance Bank 2
 P0500	OBD		Vehicle Speed Sensor A Circuit
-P0501	OBD	16885 001281	Vehicle Speed Sensor A Circuit Range/Performance
+P0501	OBD	16885 001281	Датчик скорости автомобиля A · выход за диапазон
 P0502	OBD		Vehicle Speed Sensor A Circuit Low
 P0503	OBD		Vehicle Speed Sensor A Circuit Intermittent/Erratic/High
 P0504	OBD		Brake Switch A/B Correlation
@@ -2106,7 +2106,7 @@ P050F	OBD		Brake Assist Vacuum Too Low
 P0510	OBD		Closed Throttle Position Switch
 P0511	OBD		Idle Air Control Circuit
 P0512	OBD		Starter Request Circuit
-P0513	OBD	16897 001299	Incorrect Immobilizer Key
+P0513	OBD	16897 001299	Неверный ключ иммобилайзера
 P0514	OBD		Battery Temperature Sensor Circuit Range/Performance
 P0515	OBD		Battery Temperature Sensor Circuit
 P0516	OBD		Battery Temperature Sensor Circuit Low
@@ -2137,7 +2137,7 @@ P052E	OBD		PCV Regulator Valve Performance
 P052F	OBD		Glow Plug Control Module 1 System Voltage
 P0530	OBD		A/C Refrigerant Pressure Sensor A Circuit
 P0531	OBD		A/C Refrigerant Pressure Sensor A Circuit Range/Performance
-P0532	OBD	16916 001330	A/C Refrigerant Pressure Sensor A Circuit Low
+P0532	OBD	16916 001330	Датчик давления хладагента A · низкий сигнал
 P0533	OBD		A/C Refrigerant Pressure Sensor A Circuit High
 P0534	OBD		A/C Refrigerant Charge Loss
 P0535	OBD		A/C Evaporator Temperature Sensor Circuit
@@ -2168,7 +2168,7 @@ P054D	OBD		Cold Start B Camshaft Position Timing Over-Retarded Bank 2
 P054E	OBD		Idle Control System - Fuel Quantity Lower Than Expected
 P054F	OBD		Idle Control System - Fuel Quantity Higher Than Expected
 P0550	OBD		Power Steering Pressure Sensor/Switch Circuit
-P0551	OBD	16935 001361	Power Steering Pressure Sensor/Switch Circuit Range/Performance
+P0551	OBD	16935 001361	Датчик давления усилителя руля · выход за диапазон
 P0552	OBD		Power Steering Pressure Sensor/Switch Circuit Low
 P0553	OBD		Power Steering Pressure Sensor/Switch Circuit High
 P0554	OBD		Power Steering Pressure Sensor/Switch Circuit Intermittent
@@ -2191,7 +2191,7 @@ P0564	OBD		Cruise Control Multi-Function Input A Circuit
 P0565	OBD		Cruise Control On Signal
 P0566	OBD		Cruise Control Off Signal
 P0567	OBD		Cruise Control Resume Signal
-P0568	OBD	16952 001384	Cruise Control Set Signal
+P0568	OBD	16952 001384	Круиз-контроль · сигнал установки скорости
 P0569	OBD		Cruise Control Coast Signal
 P056A	OBD		Cruise Control Increase Distance Signal
 P056B	OBD		Cruise Control Decrease Distance Signal
@@ -2200,7 +2200,7 @@ P056D	OBD		Reductant Control Module System Voltage
 P056E	OBD		Cold Start Turbocharger/Supercharger Boost Control A Performance
 P056F	OBD		Cold Start Turbocharger/Supercharger Boost Control B Performance
 P0570	OBD		Cruise Control Accelerate Signal
-P0571	OBD	16955 001393	Brake Switch A Circuit
+P0571	OBD	16955 001393	Цепь выключателя тормоза A
 P0572	OBD		Brake Switch A Circuit Low
 P0573	OBD		Brake Switch A Circuit High
 P0574	OBD		Cruise Control System - Vehicle Speed Too High
@@ -2344,12 +2344,12 @@ P05FD	OBD		Turbocharger/Supercharger Boost Control A Temperature Too High
 P05FE	OBD		Active Grille Air Shutter C Performance/Stuck Off
 P05FF	OBD		Brake Pressure Sensor / Brake Pedal Position Sensor Correlation
 P0600	OBD		Serial Communication Link
-P0601	OBD	16985 001537	Internal Control Module Memory Checksum Error
+P0601	OBD	16985 001537	Ошибка контрольной суммы памяти ЭБУ
 P0602	OBD		Control Module Programming Error
-P0603	OBD	16987 001539	Internal Control Module Keep Alive Memory (KAM) Error
+P0603	OBD	16987 001539	Ошибка сохраняемой памяти ЭБУ KAM
 P0604	OBD		Internal Control Module Random Access Memory (RAM) Error
-P0605	OBD	16989 001541	Internal Control Module Read Only Memory (ROM) Error
-P0606	OBD	16990 001542	Control Module Processor
+P0605	OBD	16989 001541	Ошибка постоянной памяти ЭБУ ROM
+P0606	OBD	16990 001542	Процессор блока управления
 P0607	OBD		Control Module Performance
 P0608	OBD		Control Module VSS Output A
 P0609	OBD		Control Module VSS Output B
@@ -2395,7 +2395,7 @@ P0630	OBD		VIN Not Programmed or Incompatible - ECM/PCM
 P0631	OBD		VIN Not Programmed or Incompatible - TCM
 P0632	OBD		Odometer Not Programmed - ECM/PCM
 P0633	OBD		Immobilizer Key Not Programmed - ECM/PCM
-P0634	OBD	17018 001588	Control Module Internal Temperature A Too High
+P0634	OBD	17018 001588	Перегрев блока управления · канал A
 P0635	OBD		Power Steering Control Circuit
 P0636	OBD		Power Steering Control Circuit Low
 P0637	OBD		Power Steering Control Circuit High
@@ -2409,7 +2409,7 @@ P063E	OBD		Auto Configuration Throttle Input Not Present Bank 1
 P063F	OBD		Auto Configuration Engine Coolant Temperature Input Not Present
 P0640	OBD		Intake Air Heater Control Circuit
 P0641	OBD		Sensor Reference Voltage A Circuit/Open
-P0642	OBD	17026 001602	Sensor Reference Voltage A Circuit Low
+P0642	OBD	17026 001602	Низкое опорное напряжение A
 P0643	OBD		Sensor Reference Voltage A Circuit High
 P0644	OBD		Driver Display Serial Communication Circuit
 P0645	OBD		A/C Clutch Relay Control Circuit
@@ -2424,8 +2424,8 @@ P064D	OBD		Internal Control Module O2 Sensor Processor Performance Bank 1
 P064E	OBD		Internal Control Module O2 Sensor Processor Performance Bank 2
 P064F	OBD		Unauthorized Software/Calibration Detected
 P0650	OBD		MIL Control Circuit/Open
-P0651	OBD	17035 001617	Sensor Reference Voltage B Circuit/Open
-P0652	OBD	17036 001618	Sensor Reference Voltage B Circuit Low
+P0651	OBD	17035 001617	Обрыв цепи опорного напряжения B
+P0652	OBD	17036 001618	Низкое опорное напряжение B
 P0653	OBD		Sensor Reference Voltage B Circuit High
 P0654	OBD		Engine RPM Output Circuit/Open
 P0655	OBD		Engine Hot Lamp Output Control Circuit
@@ -2456,11 +2456,11 @@ P066D	OBD		Cylinder 2 Glow Plug Control Circuit High
 P066E	OBD		Cylinder 3 Glow Plug Control Circuit Low
 P066F	OBD		Cylinder 3 Glow Plug Control Circuit High
 P0670	OBD		Glow Plug Control Module 1 Control Circuit/Open
-P0671	OBD	17055 001649	Cylinder 1 Glow Plug Circuit/Open
-P0672	OBD	17056 001650	Cylinder 2 Glow Plug Circuit/Open
-P0673	OBD	17057 001651	Cylinder 3 Glow Plug Circuit/Open
-P0674	OBD	17058 001652	Cylinder 4 Glow Plug Circuit/Open
-P0675	OBD	17059 001653	Cylinder 5 Glow Plug Circuit/Open
+P0671	OBD	17055 001649	Цепь свечи накаливания · цилиндр 1
+P0672	OBD	17056 001650	Цепь свечи накаливания · цилиндр 2
+P0673	OBD	17057 001651	Цепь свечи накаливания · цилиндр 3
+P0674	OBD	17058 001652	Цепь свечи накаливания · цилиндр 4
+P0675	OBD	17059 001653	Цепь свечи накаливания · цилиндр 5
 P0676	OBD		Cylinder 6 Glow Plug Circuit/Open
 P0677	OBD		Cylinder 7 Glow Plug Circuit/Open
 P0678	OBD		Cylinder 8 Glow Plug Circuit/Open
@@ -2476,10 +2476,10 @@ P0681	OBD		Cylinder 11 Glow Plug Circuit/Open
 P0682	OBD		Cylinder 12 Glow Plug Circuit/Open
 P0683	OBD		Glow Plug Control Module 1 to PCM Communication Circuit
 P0684	OBD		Glow Plug Control Module 1 to PCM Communication Circuit Range/Performance
-P0685	OBD	17069	ECM/PCM Power Relay Control Circuit/Open
-P0686	OBD	17070 001670	ECM/PCM Power Relay Control Circuit Low
+P0685	OBD	17069	Обрыв цепи управления реле питания ЭБУ
+P0686	OBD	17070 001670	Цепь реле питания ЭБУ · низкий сигнал
 P0687	OBD		ECM/PCM Power Relay Control Circuit High
-P0688	OBD	17072 001672	ECM/PCM Power Relay Sense Circuit/Open
+P0688	OBD	17072 001672	Обрыв цепи контроля реле питания ЭБУ
 P0689	OBD		ECM/PCM Power Relay Sense Circuit Low
 P068A	OBD		ECM/PCM Power Relay De-Energized Performance - Too Early
 P068B	OBD		ECM/PCM Power Relay De-Energized Performance - Too Late
@@ -2495,7 +2495,7 @@ P0694	OBD		Fan 2 Control Circuit High
 P0695	OBD		Fan 3 Control Circuit Low
 P0696	OBD		Fan 3 Control Circuit High
 P0697	OBD		Sensor Reference Voltage C Circuit/Open
-P0698	OBD	17082 001688	Sensor Reference Voltage C Circuit Low
+P0698	OBD	17082 001688	Низкое опорное напряжение C
 P0699	OBD		Sensor Reference Voltage C Circuit High
 P069A	OBD		Cylinder 9 Glow Plug Control Circuit Low
 P069B	OBD		Cylinder 9 Glow Plug Control Circuit High
@@ -2601,11 +2601,11 @@ P06FE	OBD		Cold Start Diesel Intake Air Flow Control Performance
 P06FF	OBD		Economy Mode Lamp Control Circuit
 P0700	OBD		Transmission Control System (MIL Request)
 P0701	OBD		Transmission Control System Range/Performance
-P0702	OBD	17086 001794	Transmission Control System Electrical
-P0703	OBD	17087 001795	Brake Switch B Circuit
-P0704	OBD	17088	Clutch Switch Input Circuit
+P0702	OBD	17086 001794	Электрическая неисправность системы управления КПП
+P0703	OBD	17087 001795	Цепь выключателя тормоза B
+P0704	OBD	17088	Цепь выключателя сцепления
 P0705	OBD		Transmission Range Sensor A Circuit (PRNDL Input)
-P0706	OBD	17090 001798	Transmission Range Sensor A Circuit Range/Performance
+P0706	OBD	17090 001798	Датчик положения селектора КПП · выход за диапазон
 P0707	OBD		Transmission Range Sensor A Circuit Low
 P0708	OBD		Transmission Range Sensor A Circuit High
 P0709	OBD		Transmission Range Sensor A Circuit Intermittent
@@ -2621,7 +2621,7 @@ P0712	OBD		Transmission Fluid Temperature Sensor A Circuit Low
 P0713	OBD		Transmission Fluid Temperature Sensor A Circuit High
 P0714	OBD		Transmission Fluid Temperature Sensor A Circuit Intermittent
 P0715	OBD		Input/Turbine Shaft Speed Sensor A Circuit
-P0716	OBD	17100 001814	Input/Turbine Shaft Speed Sensor A Circuit Range/Performance
+P0716	OBD	17100 001814	Датчик оборотов входного вала A · выход за диапазон
 P0717	OBD		Input/Turbine Shaft Speed Sensor A Circuit No Signal
 P0718	OBD		Input/Turbine Shaft Speed Sensor A Circuit Intermittent
 P0719	OBD		Brake Switch B Circuit Low
@@ -2640,20 +2640,20 @@ P0725	OBD		Engine Speed Input Circuit
 P0726	OBD		Engine Speed Input Circuit Range/Performance
 P0727	OBD		Engine Speed Input Circuit No Signal
 P0728	OBD		Engine Speed Input Circuit Intermittent
-P0729	OBD	17113	Gear 6 Incorrect Ratio
+P0729	OBD	17113	Неверное передаточное отношение · передача 6
 P072A	OBD		Stuck in Neutral
 P072B	OBD		Stuck In Reverse
 P072C	OBD		Stuck in Gear 1
 P072D	OBD		Stuck in Gear 2
 P072E	OBD		Stuck in Gear 3
 P072F	OBD		Stuck in Gear 4
-P0730	OBD	17114 001840	Incorrect Gear Ratio
-P0731	OBD	17115	Gear 1 Incorrect Ratio
-P0732	OBD	17116	Gear 2 Incorrect Ratio
-P0733	OBD	17117	Gear 3 Incorrect Ratio
-P0734	OBD	17118 001844	Gear 4 Incorrect Ratio
-P0735	OBD	17119 001845	Gear 5 Incorrect Ratio
-P0736	OBD	17120	Reverse Incorrect Ratio
+P0730	OBD	17114 001840	Неверное передаточное отношение
+P0731	OBD	17115	Неверное передаточное отношение · передача 1
+P0732	OBD	17116	Неверное передаточное отношение · передача 2
+P0733	OBD	17117	Неверное передаточное отношение · передача 3
+P0734	OBD	17118 001844	Неверное передаточное отношение · передача 4
+P0735	OBD	17119 001845	Неверное передаточное отношение · передача 5
+P0736	OBD	17120	Неверное передаточное отношение · задний ход
 P0737	OBD		TCM Engine Speed Output Circuit
 P0738	OBD		TCM Engine Speed Output Circuit Low
 P0739	OBD		TCM Engine Speed Output Circuit High
@@ -2663,8 +2663,8 @@ P073C	OBD		Stuck in Gear 7
 P073D	OBD		Unable to Engage Neutral
 P073E	OBD		Unable to Engage Reverse
 P073F	OBD		Unable to Engage Gear 1
-P0740	OBD	17124 001856	Torque Converter Clutch Circuit/Open
-P0741	OBD	17125 001857	Torque Converter Clutch Circuit Performance/Stuck Off
+P0740	OBD	17124 001856	Цепь блокировки гидротрансформатора
+P0741	OBD	17125 001857	Блокировка гидротрансформатора не включается или работает неверно
 P0742	OBD		Torque Converter Clutch Circuit Stuck On
 P0743	OBD		Torque Converter Clutch Circuit Electrical
 P0744	OBD		Torque Converter Clutch Circuit Intermittent
@@ -2923,7 +2923,7 @@ P0842	OBD		Transmission Fluid Pressure Sensor/Switch A Circuit Low
 P0843	OBD		Transmission Fluid Pressure Sensor/Switch A Circuit High
 P0844	OBD		Transmission Fluid Pressure Sensor/Switch A Circuit Intermittent
 P0845	OBD		Transmission Fluid Pressure Sensor/Switch B Circuit
-P0846	OBD	17230	Transmission Fluid Pressure Sensor/Switch B Circuit Range/Performance
+P0846	OBD	17230	Датчик давления жидкости КПП B · выход за диапазон
 P0847	OBD		Transmission Fluid Pressure Sensor/Switch B Circuit Low
 P0848	OBD		Transmission Fluid Pressure Sensor/Switch B Circuit High
 P0849	OBD		Transmission Fluid Pressure Sensor/Switch B Circuit Intermittent
@@ -5049,12 +5049,12 @@ P1866	VW		Шина силового агрегата отсутствуют со
 P189C	VAG		DSG DQ200 · работа ограничена из-за недостаточного давления
 P2000	OBD		NOx Adsorber Efficiency Below Threshold Bank 1
 P2001	OBD		NOx Adsorber Efficiency Below Threshold Bank 2
-P2002	OBD	18434 008194	Particulate Filter Efficiency Below Threshold Bank 1
+P2002	OBD	18434 008194	Низкая эффективность сажевого фильтра · ряд 1
 P2003	OBD		Particulate Filter Efficiency Below Threshold Bank 2
 P2004	OBD	18436 008196	Заслонки впуска застряли открытыми, ряд 1
-P2005	OBD	18437 008197	Intake Manifold Runner Control Stuck Open Bank 2
+P2005	OBD	18437 008197	Впускные заслонки застряли открытыми · ряд 2
 P2006	OBD	18438 008198	Заслонки впуска застряли закрытыми, ряд 1
-P2007	OBD	18439 008199	Intake Manifold Runner Control Stuck Closed Bank 2
+P2007	OBD	18439 008199	Впускные заслонки застряли закрытыми · ряд 2
 P2008	OBD		Intake Manifold Runner Control Circuit/Open Bank 1
 P2009	OBD		Intake Manifold Runner Control Circuit Low Bank 1
 P200A	OBD		Intake Manifold Runner Performance Bank 1
@@ -5159,7 +5159,7 @@ P206C	OBD		Reductant Quality Sensor Circuit Low
 P206D	OBD		Reductant Quality Sensor Circuit High
 P206E	OBD		Intake Manifold Tuning (IMT) Valve Stuck Open Bank 2
 P206F	OBD		Intake Manifold Tuning (IMT) Valve Stuck Closed Bank 2
-P2070	OBD	18502 008304	Intake Manifold Tuning (IMT) Valve Stuck Open Bank 1
+P2070	OBD	18502 008304	Клапан изменения геометрии впуска застрял открытым · ряд 1
 P2071	OBD		Intake Manifold Tuning (IMT) Valve Stuck Closed Bank 1
 P2072	OBD		Throttle Actuator Control System - Ice Blockage Bank 1
 P2073	OBD		Manifold Absolute Pressure/Mass Air Flow - Throttle Position Correlation at Idle
@@ -5309,7 +5309,7 @@ P2102	OBD		Throttle Actuator A Control Motor Circuit Low
 P2103	OBD		Throttle Actuator A Control Motor Circuit High
 P2104	OBD		Throttle Actuator Control System - Forced Idle
 P2105	OBD		Throttle Actuator Control System - Forced Engine Shutdown
-P2106	OBD	18538	Throttle Actuator Control System - Forced Limited Power
+P2106	OBD	18538	Управление дросселем · принудительное ограничение мощности
 P2107	OBD		Throttle Actuator A Control Module Processor
 P2108	OBD		Throttle Actuator A Control Module Performance
 P2109	OBD		Throttle/Pedal Position Sensor A Minimum Stop Performance
@@ -5343,7 +5343,7 @@ P2124	OBD		Throttle/Pedal Position Sensor/Switch D Circuit Intermittent
 P2125	OBD		Throttle/Pedal Position Sensor/Switch E Circuit
 P2126	OBD		Throttle/Pedal Position Sensor/Switch E Circuit Range/Performance
 P2127	OBD		Throttle/Pedal Position Sensor/Switch E Circuit Low
-P2128	OBD	18560	Throttle/Pedal Position Sensor/Switch E Circuit High
+P2128	OBD	18560	Датчик положения педали или дросселя E · высокий сигнал
 P2129	OBD		Throttle/Pedal Position Sensor/Switch E Circuit Intermittent
 P212A	OBD		Throttle Position Sensor/Switch G Circuit
 P212B	OBD		Throttle Position Sensor/Switch G Circuit Range/Performance
@@ -5354,7 +5354,7 @@ P212F	OBD		Throttle/Pedal Position Sensor/Switch F/G Voltage Correlation
 P2130	OBD		Throttle/Pedal Position Sensor/Switch F Circuit
 P2131	OBD		Throttle/Pedal Position Sensor/Switch F Circuit Range/Performance
 P2132	OBD		Throttle/Pedal Position Sensor/Switch F Circuit Low
-P2133	OBD	18565	Throttle/Pedal Position Sensor/Switch F Circuit High
+P2133	OBD	18565	Датчик положения педали или дросселя F · высокий сигнал
 P2134	OBD		Throttle/Pedal Position Sensor/Switch F Circuit Intermittent
 P2135	OBD		Throttle/Pedal Position Sensor/Switch A/B Voltage Correlation
 P2136	OBD		Throttle/Pedal Position Sensor/Switch A/C Voltage Correlation
@@ -5422,9 +5422,9 @@ P2173	OBD		Throttle Actuator Control System - High Air Flow Detected
 P2174	OBD		Throttle Actuator Control System - Sudden Low Air Flow Detected
 P2175	OBD		Throttle Actuator Control System - Low Air Flow Detected
 P2176	OBD		Throttle Actuator A Control System - Idle Position Not Learned
-P2177	OBD	18609 008567	System Too Lean Off Idle Bank 1
+P2177	OBD	18609 008567	Бедная смесь вне холостого хода · ряд 1
 P2178	OBD		System Too Rich Off Idle Bank 1
-P2179	OBD	18611 008569	System Too Lean Off Idle Bank 2
+P2179	OBD	18611 008569	Бедная смесь вне холостого хода · ряд 2
 P217A	OBD		Fuel Injector Group G Supply Voltage Circuit/Open
 P217B	OBD		Fuel Injector Group G Supply Voltage Circuit Low
 P217C	OBD		Fuel Injector Group G Supply Voltage Circuit High
@@ -5432,7 +5432,7 @@ P217D	OBD		Fuel Injector Group H Supply Voltage Circuit/Open
 P217E	OBD		Fuel Injector Group H Supply Voltage Circuit Low
 P217F	OBD		Fuel Injector Group H Supply Voltage Circuit High
 P2180	OBD		System Too Rich Off Idle Bank 2
-P2181	OBD	18613 008577	Cooling System Performance
+P2181	OBD	18613 008577	Нарушение работы системы охлаждения
 P2182	OBD		Engine Coolant Temperature Sensor 2 Circuit
 P2183	OBD		Engine Coolant Temperature Sensor 2 Circuit Range/Performance
 P2184	OBD		Engine Coolant Temperature Sensor 2 Circuit Low
@@ -5611,7 +5611,7 @@ P2230	OBD		Barometric Pressure Sensor A Circuit Intermittent/Erratic
 P2231	OBD		O2 Sensor Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 1
 P2232	OBD		O2 Sensor Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 2
 P2233	OBD		O2 Sensor Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 3
-P2234	OBD	18666 008756	O2 Sensor Signal Circuit Shorted to Heater Circuit Bank 2 Sensor 1
+P2234	OBD	18666 008756	Лямбда-зонд 1 · ряд 2 · замыкание сигнала на цепь подогрева
 P2235	OBD		O2 Sensor Signal Circuit Shorted to Heater Circuit Bank 2 Sensor 2
 P2236	OBD		O2 Sensor Signal Circuit Shorted to Heater Circuit Bank 2 Sensor 3
 P2237	OBD		O2 Sensor Positive Current Control Circuit/Open Bank 1 Sensor 1
@@ -5658,7 +5658,7 @@ P225F	OBD		NOx Sensor Performance - Signal Biased/Stuck Low Bank 1 Sensor 2
 P2260	OBD		AIR System Control B Circuit High
 P2261	OBD	18693 008801	Перепускной клапан турбины · механическая неисправность
 P2262	OBD		Turbocharger/Supercharger Boost Pressure A Not Detected - Mechanical
-P2263	OBD	18695 008803	Turbocharger/Supercharger A Boost System Performance
+P2263	OBD	18695 008803	Отклонение в работе системы наддува A
 P2264	OBD		Water in Fuel Sensor A Circuit
 P2265	OBD		Water in Fuel Sensor A Circuit Range/Performance
 P2266	OBD		Water in Fuel Sensor A Circuit Low
@@ -5707,9 +5707,9 @@ P2290	OBD		Injector Control Pressure Too Low
 P2291	OBD		Injector Control Pressure Too Low - Engine Cranking
 P2292	OBD		Injector Control Pressure Erratic
 P2293	OBD	18725 008851	Регулирование давления топлива · механическая неисправность клапана N276 для соответствующих ЭБУ VAG
-P2294	OBD	18726 008852	Fuel Pressure Regulator B Control Circuit/Open
+P2294	OBD	18726 008852	Регулятор давления топлива B · обрыв цепи управления
 P2295	OBD		Fuel Pressure Regulator B Control Circuit Low
-P2296	OBD	18728 008854	Fuel Pressure Regulator B Control Circuit High
+P2296	OBD	18728 008854	Регулятор давления топлива B · высокий сигнал управления
 P2297	OBD		O2 Sensor Out of Range During Deceleration Bank 1 Sensor 1
 P2298	OBD		O2 Sensor Out of Range During Deceleration Bank 2 Sensor 1
 P2299	OBD		Brake Pedal Position/Accelerator Pedal Position Incompatible
@@ -5816,7 +5816,7 @@ P22FD	OBD		NOx Sensor Performance - Slow Response High to Low Bank 1 Sensor 2
 P22FE	OBD		NOx Sensor Performance - Sensing Element Bank 1 Sensor 2
 P22FF	OBD		SCR NOx Catalyst Inlet Temperature Too Low
 P2300	OBD		Ignition Coil A Primary Control Circuit Low
-P2301	OBD	18733 008961	Ignition Coil A Primary Control Circuit High
+P2301	OBD	18733 008961	Катушка зажигания A · высокий сигнал в первичной цепи
 P2302	OBD		Ignition Coil A Secondary Circuit
 P2303	OBD		Ignition Coil B Primary Control Circuit Low
 P2304	OBD		Ignition Coil B Primary Control Circuit High
@@ -6075,7 +6075,7 @@ P2400	OBD		EVAP System Leak Detection Pump Control Circuit/Open
 P2401	OBD		EVAP System Leak Detection Pump Control Circuit Low
 P2402	OBD		EVAP System Leak Detection Pump Control Circuit High
 P2403	OBD		EVAP System Leak Detection Pump Sense Circuit/Open
-P2404	OBD	18836 009220	EVAP System Leak Detection Pump Sense Circuit Range/Performance
+P2404	OBD	18836 009220	EVAP · сигнал контроля насоса утечек вне диапазона
 P2405	OBD		EVAP System Leak Detection Pump Sense Circuit Low
 P2406	OBD		EVAP System Leak Detection Pump Sense Circuit High
 P2407	OBD		EVAP System Leak Detection Pump Sense Circuit Intermittent/Erratic
@@ -6135,7 +6135,7 @@ P243C	OBD		Particulate Filter Regeneration Frequency Bank 2
 P243D	OBD		Particulate Filter Regeneration Duration Bank 2
 P243E	OBD		Particulate Filter Regeneration Incomplete Bank 2
 P243F	OBD		Particulate Filter Restriction - Soot Accumulation Too High Bank 2
-P2440	OBD	18872 009280	AIR System Switching Valve Stuck Open Bank 1
+P2440	OBD	18872 009280	Клапан вторичного воздуха застрял открытым · ряд 1
 P2441	OBD		AIR System Switching Valve Stuck Closed Bank 1
 P2442	OBD		AIR System Switching Valve Stuck Open Bank 2
 P2443	OBD		AIR System Switching Valve Stuck Closed Bank 2
@@ -6153,14 +6153,14 @@ P244E	OBD		Exhaust Temperature Too Low For Particulate Filter Regeneration Bank 
 P244F	OBD		Exhaust Temperature Too High For Particulate Filter Regeneration Bank 2
 P2450	OBD		EVAP System Switching Valve Performance/Stuck Open
 P2451	OBD		EVAP System Switching Valve Stuck Closed
-P2452	OBD	18884 009298	Particulate Filter Pressure Sensor A Circuit
-P2453	OBD	18885 009299	Particulate Filter Pressure Sensor A Circuit Range/Performance
+P2452	OBD	18884 009298	Цепь датчика давления сажевого фильтра A
+P2453	OBD	18885 009299	Датчик давления сажевого фильтра A · выход за диапазон
 P2454	OBD		Particulate Filter Pressure Sensor A Circuit Low
 P2455	OBD		Particulate Filter Pressure Sensor A Circuit High
 P2456	OBD		Particulate Filter Pressure Sensor A Circuit Intermittent/Erratic
 P2457	OBD		EGR Cooler A Efficiency Below Threshold
 P2458	OBD		Particulate Filter Regeneration Duration Bank 1
-P2459	OBD	18891 009305	Particulate Filter Regeneration Frequency Bank 1
+P2459	OBD	18891 009305	Частота регенерации сажевого фильтра · ряд 1
 P245A	OBD		EGR Cooler Bypass Control Circuit/Open Bank 1
 P245B	OBD		EGR Cooler Bypass Control Circuit Range/Performance Bank 1
 P245C	OBD		EGR Cooler Bypass Control Circuit Low Bank 1
@@ -6170,7 +6170,7 @@ P245F	OBD		Particulate Filter Pressure Sensor B Circuit Range/Performance
 P2460	OBD		Particulate Filter Pressure Sensor B Circuit Low
 P2461	OBD		Particulate Filter Pressure Sensor B Circuit High
 P2462	OBD		Particulate Filter Pressure Sensor B Circuit Intermittent/Erratic
-P2463	OBD	18895 009315	Particulate Filter Restriction - Soot Accumulation Bank 1
+P2463	OBD	18895 009315	Ограничение потока из-за сажи в фильтре · ряд 1
 P2464	OBD		Particulate Filter Differential Pressure Too Low Bank 2
 P2465	OBD		Particulate Filter Differential Pressure Too High Bank 2
 P2466	OBD		Exhaust Gas Temperature Sensor Circuit Bank 2 Sensor 3
@@ -6394,7 +6394,7 @@ P253F	OBD		Engine Oil Deteriorated
 P2540	OBD		Low Pressure Fuel System Sensor Circuit Range/Performance
 P2541	OBD		Low Pressure Fuel System Sensor Circuit Low
 P2542	OBD		Low Pressure Fuel System Sensor Circuit High
-P2543	OBD	18975	Low Pressure Fuel System Sensor Circuit Intermittent
+P2543	OBD	18975	Датчик низкого давления топлива · прерывистый сигнал
 P2544	OBD		Torque Management Request Input Signal A
 P2545	OBD		Torque Management Request Input Signal A Range/Performance
 P2546	OBD		Torque Management Request Input Signal A Low
@@ -6427,11 +6427,11 @@ P2560	OBD		Engine Coolant Level Low
 P2561	OBD		A/C Control Module Requested MIL Illumination
 P2562	OBD		Turbocharger Boost Control Position Sensor A Circuit
 P2563	OBD	18995 009571	Датчик положения привода наддува · диапазон сигнала
-P2564	OBD	18996 009572	Turbocharger Boost Control Position Sensor A Circuit Low
-P2565	OBD	18997 009573	Turbocharger Boost Control Position Sensor A Circuit High
+P2564	OBD	18996 009572	Датчик положения привода наддува A · низкий сигнал
+P2565	OBD	18997 009573	Датчик положения привода наддува A · высокий сигнал
 P2566	OBD		Turbocharger Boost Control Position Sensor A Circuit Intermittent
 P2567	OBD		Direct Ozone Reduction Catalyst Temperature Sensor Circuit
-P2568	OBD	19000 009576	Direct Ozone Reduction Catalyst Temperature Sensor Circuit Range/Performance
+P2568	OBD	19000 009576	Датчик температуры нейтрализатора озона · выход за диапазон
 P2569	OBD		Direct Ozone Reduction Catalyst Temperature Sensor Circuit Low
 P256A	OBD		Engine Idle Speed Selector Sensor/Switch Circuit/Open
 P256B	OBD		Engine Idle Speed Selector Sensor/Switch Range/Performance
@@ -6601,7 +6601,7 @@ P260E	OBD		Particulate Filter Regeneration Lamp Control Circuit
 P260F	OBD		EVAP System Monitoring Processor Performance
 P2610	OBD		ECM/PCM Engine Off Timer Performance
 P2611	OBD		A/C Refrigerant Distribution Valve A Control Circuit/Open
-P2612	OBD	19044 009746	A/C Refrigerant Distribution Valve A Control Circuit Low
+P2612	OBD	19044 009746	Клапан распределения хладагента A · низкий сигнал
 P2613	OBD		A/C Refrigerant Distribution Valve A Control Circuit High
 P2614	OBD		Camshaft A Position Signal Output Circuit/Open Bank 1
 P2615	OBD		Camshaft A Position Signal Output Circuit Low Bank 1
@@ -6856,7 +6856,7 @@ P270D	OBD		Transmission Friction Element D Temperature Too High
 P270E	OBD		Transmission Friction Element E Temperature Too High
 P270F	OBD		Transmission Friction Element F Temperature Too High
 P2710	OBD		Shift Solenoid F Intermittent
-P2711	OBD	19143 010001	Unexpected Mechanical Gear Disengagement
+P2711	OBD	19143 010001	Самопроизвольное механическое выключение передачи
 P2712	OBD		Hydraulic Power Unit Leakage
 P2713	OBD		Pressure Control Solenoid D
 P2714	OBD		Pressure Control Solenoid D Performance/Stuck Off
@@ -8816,7 +8816,7 @@ U009E	OBD		Vehicle Communication Bus J Performance
 U0100	OBD		Потеря связи с блоком двигателя
 U0101	OBD		Потеря связи с блоком трансмиссии
 U0102	OBD		Lost Communication With Transfer Case Control Module
-U0103	OBD	28775 049411	Lost Communication With Gear Shift Control Module A
+U0103	OBD	28775 049411	Нет связи с блоком переключения передач A
 U0104	OBD		Lost Communication With Cruise Control Module
 U0105	OBD		Lost Communication With Fuel Injector Control Module
 U0106	OBD		Lost Communication With Glow Plug Control Module 1
@@ -8895,7 +8895,7 @@ U0151	OBD		Lost Communication With Restraints Control Module
 U0152	OBD		Lost Communication With Side Restraints Control Module - Left
 U0153	OBD		Lost Communication With Side Restraints Control Module - Right
 U0154	OBD		Lost Communication With Restraints Occupant Classification System Module
-U0155	OBD	28827 049493	Lost Communication With Instrument Panel Cluster (IPC) Control Module
+U0155	OBD	28827 049493	Нет связи с комбинацией приборов
 U0156	OBD		Lost Communication With Information Center A
 U0157	OBD		Lost Communication With Information Center B
 U0158	OBD		Lost Communication With Head Up Display
@@ -9011,7 +9011,7 @@ U020C	OBD		Lost Communication With Wireless Accessory Charging Module A
 U020D	OBD		Lost Communication With Wireless Accessory Charging Module B
 U0210	OBD		Lost Communication With Seat Control Module C
 U0211	OBD		Lost Communication With Seat Control Module D
-U0212	OBD	28884 049682	Lost Communication With Steering Column Control Module
+U0212	OBD	28884 049682	Нет связи с блоком рулевой колонки
 U0213	OBD		Lost Communication With Mirror Control Module A
 U0214	OBD		Lost Communication With Remote Function Actuation Module
 U0215	OBD		Lost Communication With Door Switch A
@@ -9290,7 +9290,7 @@ U0425	OBD		Invalid Data Received From Auxiliary Heater Control Module
 U0426	OBD		Invalid Data Received From Vehicle Immobilizer Control Module
 U0427	OBD		Invalid Data Received From Vehicle Security Control Module
 U0428	OBD		Invalid Data Received From Steering Angle Sensor Module
-U0429	OBD	29101 050217	Invalid Data Received From Steering Column Control Module
+U0429	OBD	29101 050217	Недостоверные данные от блока рулевой колонки
 U042A	OBD		Invalid Data Received From V2X Module
 U042B	OBD		Invalid Data Received From Chassis Control Module A
 U042C	OBD		Invalid Data Received From Chassis Control Module B
