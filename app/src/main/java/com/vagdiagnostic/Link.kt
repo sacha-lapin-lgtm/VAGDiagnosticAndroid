@@ -23,6 +23,12 @@ class Link(private val host:Activity, val state:(String)->Unit,
     private var index=0
     private val ids=sortedSetOf<Int>()
     var priority=listOf<Int>()
+        set(value){ field=value; index=0 }
+    private var writing=false
+    private var deferred=false
+    private fun advance(){
+        if(writing){ deferred=true; h.postDelayed(timeout,3000L) } else next()
+    }
     private var partial=false
     var ready=false
         private set
@@ -41,6 +47,8 @@ class Link(private val host:Activity, val state:(String)->Unit,
         scan=null
         runCatching { gatt?.close() }
         gatt=null
+        writing=false
+        deferred=false
         tx=null
         rx=null
         ready=false
@@ -108,7 +116,9 @@ class Link(private val host:Activity, val state:(String)->Unit,
             }
         }
         override fun onCharacteristicWrite(g:BluetoothGatt,c:BluetoothGattCharacteristic,s:Int)=dispatch(g){
+            writing=false
             if(s!=0) close("Ошибка передачи · $s")
+            else if(deferred){ deferred=false; next() }
         }
         override fun onCharacteristicChanged(g:BluetoothGatt,c:BluetoothGattCharacteristic){
             val part=c.value?.toString(Charsets.US_ASCII) ?: return
@@ -168,17 +178,22 @@ class Link(private val host:Activity, val state:(String)->Unit,
         h.removeCallbacks(timeout)
         h.postDelayed(timeout,if(active=="0100") 20000L else 6000L)
         out.value=(active+"\r").toByteArray(Charsets.US_ASCII)
+        writing=true
         if(gatt?.writeCharacteristic(out)!=true) close("Сбой записи BLE")
     }
 
     private fun receive(part:String){
         if(active.isEmpty()) return
         buffer.append(part)
-        if(buffer.length>4096) return close("Слишком длинный ответ")
+        if(buffer.length>16384) return close("Слишком длинный ответ")
         if('>' !in buffer) return
         h.removeCallbacks(timeout)
         val raw=buffer.toString().substringBefore('>')
-        val delay=if(active=="04") 1500L else 100L
+        val delay=when {
+            active=="04"->1500L
+            !running && ready && active.startsWith("01")->5L
+            else->100L
+        }
         if(running){
             val current=checkNotNull(job)
             current.accept(active,raw)
@@ -212,6 +227,6 @@ class Link(private val host:Activity, val state:(String)->Unit,
             }
         }
         active=""
-        h.postDelayed({next()},delay)
+        h.postDelayed({advance()},delay)
     }
 }

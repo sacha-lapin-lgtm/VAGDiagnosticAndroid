@@ -70,7 +70,7 @@ class MainActivity:Activity() {
         root.fitsSystemWindows=true
         root.setBackgroundColor(ink)
         root.setPadding(dp(10),dp(6),dp(10),dp(6))
-        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.4.1",13,green,true))
+        root.put(label("◢◢   VAG   /   DIAGNOSTIC      PRO   0.5.0",13,green,true))
         status=label("Нет связи",14,Color.WHITE)
         root.put(status)
         body=box()
@@ -131,6 +131,7 @@ class MainActivity:Activity() {
                 })
                 body.put(action("ДМРВ   →   Мощность, л.с."){converter()})
                 val tiles=if(ids.isEmpty()) home else (home.filter { it in ids }+ids.filter { Catalog[it].numeric }).distinct().take(6)
+                link.priority=tiles
                 tiles.chunked(2).forEach { pair->
                     body.put(box(true).apply { pair.forEach { put(card(it,false),1f) } })
                 }
@@ -162,6 +163,7 @@ class MainActivity:Activity() {
                                 val p=Catalog[id]
                                 v.visibility=if((p.cmd+" "+p.title+" "+p.help).contains(q,true)) View.VISIBLE else View.GONE
                             }
+                            link.priority=cards.filterValues { it.visibility==View.VISIBLE }.keys.toList()
                         }
                     })
                 }
@@ -181,8 +183,10 @@ class MainActivity:Activity() {
                 body.put(label("Общая шкала времени за последние 60 секунд журнала. По вертикали у каждого графика свой диапазон.",12))
             }
             3->{
-                body.put(label("Ошибки OBD-II",24,Color.WHITE,true))
+                body.put(label("Ошибки · OBD-II и UDS",24,Color.WHITE,true))
                 body.put(action("Читать ошибки",true){requestFaults()})
+                body.put(action("Описания из VCDS"){importLabels()})
+                body.put(label("UDS · двигатель 01, если доступен. Сброс выполняется только через OBD-II.",12))
                 body.put(action("Пропуски · цилиндры 1–4"){diagnose(Task.MISFIRE)})
                 body.put(box(true).apply{
                     put(action("Стоп-кадр"){diagnose(Task.FREEZE)},1f)
@@ -453,6 +457,8 @@ class MainActivity:Activity() {
                     "010C"->"410C0000"
                     "010D"->"410D00"
                     "04"->"44"
+                    "1901FF"->if(demoClear) "5901FF000000" else "5901FF000002"
+                    "1902FF"->if(demoClear) "5902FF" else "00B\r0:5902FF017100\r1:0903020004"
                     "03"->if(demoClear) "4300" else "43010171"
                     "07"->if(demoClear) "4700" else "47010302"
                     "0A"->"4A00"
@@ -478,6 +484,41 @@ class MainActivity:Activity() {
         }
     }
 
+    private fun importLabels(){
+        val prefs=getSharedPreferences("engineLabels",MODE_PRIVATE)
+        val input=EditText(this).apply {
+            hint="Вставьте текст раздела 01 из Auto-Scan"
+            minLines=3
+            maxLines=8
+            filters=arrayOf(android.text.InputFilter.LengthFilter(250000))
+        }
+        android.app.AlertDialog.Builder(this).setTitle("VCDS · двигатель 01")
+            .setMessage("Сохранено описаний · "+prefs.all.size+"\nЛокально сохраняются только пары код — описание. После импорта прочитайте ошибки ещё раз.")
+            .setView(input).setNegativeButton("Отмена",null)
+            .setNeutralButton("Забыть описания"){_,_->prefs.edit().clear().apply()}
+            .setPositiveButton("Добавить"){_,_->
+                val labels=vcdsLabels(input.text.toString())
+                if(labels.isEmpty()) toast("Не найдены строки с номером, описанием и кодом на следующей строке")
+                else {
+                    val edit=prefs.edit()
+                    labels.forEach { (k,v)->edit.putString(k,v) }
+                    edit.apply()
+                    toast("Обработано описаний · "+labels.size)
+                }
+            }.show()
+    }
+
+    private fun withLabels(report:String):String{
+        val labels=getSharedPreferences("engineLabels",MODE_PRIVATE).all
+        if(labels.isEmpty()) return report
+        val pattern=Regex("""^([PCBU][0-3][0-9A-F]{3})(?: [0-9A-F]{2})? · """)
+        return report.lines().joinToString("\n"){ line->
+            val code=pattern.find(line)?.groupValues?.get(1)
+            val label=code?.let { labels[it] }
+            if(label==null) line else line.substringBefore(" · ")+" · VCDS · "+label
+        }
+    }
+
     private fun showReport(d:Diagnostic){
         busy=false
         lastLog=d.log()
@@ -496,7 +537,7 @@ class MainActivity:Activity() {
         }
         val profile=d.profile()
         faults.text=(if(demo) "ДЕМО · пример ответа\n" else "")+
-            (if(profile.isEmpty()) "" else profile+"\n\n")+d.report()
+            (if(profile.isEmpty()) "" else profile+"\n\n")+withLabels(d.report())
         if(d.task==Task.INFO || d.task==Task.VAG){
             ecuVin=d.vin
             val expected=getSharedPreferences("vehicle",MODE_PRIVATE).getString("vin","").orEmpty()

@@ -15,7 +15,7 @@ fun faultName(code:String):String=when(code){
     "P0171"->"Бедная смесь · ряд 1"
     "P0172"->"Богатая смесь · ряд 1"
     "P0101"->"Сигнал ДМРВ вне диапазона"
-    "P0299"->"Недостаточный наддув"
+    "P0299"->"Недостаточный наддув (VAG 16683)"
     "P0234"->"Избыточный наддув"
     "P0087"->"Низкое давление в топливной рампе"
     "P0420"->"Низкая эффективность катализатора · ряд 1"
@@ -26,7 +26,7 @@ fun faultName(code:String):String=when(code){
         code.matches(Regex("P030[1-4]"))->"Пропуски воспламенения · цилиндр "+code.last()
         code.matches(Regex("P035[1-4]"))->"Цепь катушки "+code.last()
         code.matches(Regex("P020[1-4]"))->"Цепь форсунки "+code.last()
-        else->"Нет описания"
+        else->extraFault(code)
     }
 }
 
@@ -107,6 +107,7 @@ class Diagnostic(val task:Task){
         "F1A2" to "Версия ODX","F190" to "VIN","0600" to "Кодировка")
     private val pending=ArrayDeque<String>()
     private val results=mutableListOf<String>()
+    private val memory=FaultMemory()
     private val dtcs=listOf("03","07","0A")
     private val names=mapOf("03" to "Сохранённые","07" to "Ожидающие","0A" to "Постоянные")
     private val headers=mapOf("03" to "43","07" to "47","0A" to "4A")
@@ -115,7 +116,7 @@ class Diagnostic(val task:Task){
         private set
     init {
         when(task){
-            Task.CODES->pending.addAll(dtcs)
+            Task.CODES->pending.addAll(dtcs+"ATDPN")
             Task.MISFIRE->pending.addAll(listOf("06A2","06A3","06A4","06A5"))
             Task.TESTS->pending.add("0600")
             Task.VAG->pending.add("ATDPN")
@@ -134,10 +135,15 @@ class Diagnostic(val task:Task){
                 pending.add("ATSH7E0")
             } else results.add("Нужен CAN 11 бит / 500 кбит/с. Попробуйте «Данные ЭБУ».")
             "ATSH7E0"->{
-                if(linesOf(raw)==listOf("OK")) identity.keys.forEach { pending.add("22"+it) }
+                if(linesOf(raw)==listOf("OK")) {
+                    if(task==Task.VAG) identity.keys.forEach { pending.add("22"+it) }
+                    else pending.addAll(listOf("1901FF","1902FF"))
+                }
                 else results.add("Не удалось выбрать адрес двигателя")
                 pending.add("ATSH7DF")
             }
+            "1901FF"->memory.summary(raw)
+            "1902FF"->results.add(memory.report(raw))
             "ATSH7DF"->restoreFailed=linesOf(raw)!=listOf("OK")
             "010D","010C"->{
                 val speedQuery=cmd=="010D"
@@ -164,7 +170,7 @@ class Diagnostic(val task:Task){
                     lines.isNotEmpty() && lines.all { it=="44" }->"Получено подтверждение сброса. Повторное чтение ниже."
                     else->"Сброс не подтверждён. Проверьте повторное чтение."
                 })
-                pending.addAll(dtcs)
+                pending.addAll(dtcs+"ATDPN")
             }
             in dtcs->{
                 val list=readDtc(headers.getValue(cmd),raw)
